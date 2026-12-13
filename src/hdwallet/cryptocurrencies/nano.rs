@@ -40,6 +40,9 @@ pub static NETWORKS: &[(&'static str, &'static NetworkDescriptor)] = &[("MAINNET
 
 pub static ADDRESS_TYPE_LABELS: AddressTypes = &[("NANO", "Nano")];
 
+/// Legacy address prefix, still accepted by the Nano node for the same accounts.
+pub const LEGACY_ADDRESS_PREFIX: &str = "xrb_";
+
 pub static NANO_PARAMS: Params = Params {
     checksum_length: None,
     payment_id_length: None,

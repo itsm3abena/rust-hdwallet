@@ -1,4 +1,4 @@
-use crate::hdwallet::cryptocurrencies::nano::NANO_PARAMS;
+use crate::hdwallet::cryptocurrencies::nano::{LEGACY_ADDRESS_PREFIX, NANO_PARAMS};
 use crate::hdwallet::eccs::{
     validate_and_get_public_key, IPublicKey, PublicKeyInput, Slip10Ed25519Blake2bPublicKey,
 };
@@ -69,13 +69,17 @@ impl NanoAddress {
 
     fn decode_payload(address: &str) -> Result<[u8; PUBKEY_LEN], AddressSchemeError> {
         let prefix = Self::address_prefix();
-        if !address.starts_with(prefix) {
+        // The legacy "xrb_" prefix is still accepted by the Nano node for the same accounts.
+        let address_no_prefix = if let Some(rest) = address.strip_prefix(LEGACY_ADDRESS_PREFIX) {
+            rest
+        } else if let Some(rest) = address.strip_prefix(prefix) {
+            rest
+        } else {
             let got = address.get(..prefix.len()).unwrap_or(address);
             return Err(AddressSchemeError::Msg(format!(
                 "Invalid prefix (expected: {prefix}, got: {got})"
             )));
-        }
-        let address_no_prefix = &address[prefix.len()..];
+        };
         let hex_payload = base32::decode(
             &format!("{PAYLOAD_PADDING_ENCODED}{address_no_prefix}"),
             Some(Self::alphabet()),
@@ -91,8 +95,14 @@ impl NanoAddress {
                 address_decode.len()
             )));
         }
-        if address_decode[..PAYLOAD_PADDING_DECODED.len()] != PAYLOAD_PADDING_DECODED {
-            return Err(AddressSchemeError::Msg("invalid payload padding".into()));
+        // The first character only carries 1 bit of the public key; its 4 high bits must be zero.
+        let padding_got = &address_decode[..PAYLOAD_PADDING_DECODED.len()];
+        if padding_got != PAYLOAD_PADDING_DECODED {
+            return Err(AddressSchemeError::Msg(format!(
+                "Invalid padding (expected: {}, got: {})",
+                hex::encode(PAYLOAD_PADDING_DECODED),
+                hex::encode(padding_got)
+            )));
         }
 
         let body_start = PAYLOAD_PADDING_DECODED.len();

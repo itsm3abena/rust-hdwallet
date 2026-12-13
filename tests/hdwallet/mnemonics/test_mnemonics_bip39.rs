@@ -6,6 +6,8 @@ use rust_hdwallet::hdwallet::mnemonics::{
     BIP39Mnemonic,
 };
 
+use std::collections::HashSet;
+
 enum MnemonicEntropyInput<'a> {
     Hex(&'a str),
     Invalid,
@@ -75,13 +77,16 @@ fn test_bip39_mnemonics() {
 
             let generated = BIP39Mnemonic::from_words(words, language).unwrap();
             assert_eq!(generated.split_whitespace().count(), words);
-            assert_eq!(
-                BIP39Mnemonic::parse_phrase(&generated)
-                    .unwrap()
-                    .language()
-                    .to_lowercase(),
-                language.to_lowercase()
-            );
+            // Random mnemonics can be valid in more than one wordlist (e.g. chinese-simplified and
+            // chinese-traditional), so check the words against the requested language's wordlist
+            // instead of the detected language; the fixed mnemonics below check language detection
+            let generated_words = BIP39Mnemonic::normalize(&generated);
+            assert!(BIP39Mnemonic::is_valid(&generated_words));
+            let words_list: HashSet<String> = BIP39Mnemonic::get_words_list_by_language(language)
+                .unwrap()
+                .into_iter()
+                .collect();
+            assert!(generated_words.iter().all(|word| words_list.contains(word)));
 
             let entropy_hex = json_str(&entry["entropy"]);
             assert_eq!(

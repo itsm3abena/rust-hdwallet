@@ -1,6 +1,6 @@
 use blake2::Digest;
 use rust_hdwallet::hdwallet::libs::base58::{
-    check_decode, check_encode, checksum_encode, decode, encode,
+    check_decode, check_encode, checksum_encode, decode, encode, Base58Error,
 };
 use rust_hdwallet::hdwallet::libs::ripemd160::ripemd160;
 use sha2::{Digest as Sha2Digest, Sha256};
@@ -37,6 +37,25 @@ QgYWCBjXwZw3GdtSVUQ7BDEgmi6MHt4MatV9gDtWuJuGYhYL7nj6aa"
     let eth = "0xfc2077CA7F403cBECA41B1B0F62D91B5EA631B5E";
     let eth_check = checksum_encode(&eth.to_lowercase(), "eth").expect("checksum_encode");
     assert_eq!(eth_check, eth);
+}
+
+#[test]
+fn test_base58_invalid_characters() {
+    // Characters outside the Base58 alphabet (0, O, I, l, ...) must be rejected
+    for invalid in ["0", "O", "I", "l", "111233QC0", "2O"] {
+        assert!(matches!(
+            decode(invalid.as_bytes(), None),
+            Err(Base58Error::InvalidCharacter)
+        ));
+    }
+
+    // A decoder that reads an unknown character as the digit -1 decodes "...Gz..." and
+    // "...H0..." to the same value, so the forged string would pass the checksum check
+    let forged_encoded_raw = ENCODED_RAW.replacen("xpub6Gz", "xpub6H0", 1);
+    assert!(matches!(
+        check_decode(forged_encoded_raw.as_bytes(), None),
+        Err(Base58Error::InvalidCharacter)
+    ));
 }
 
 #[test]
