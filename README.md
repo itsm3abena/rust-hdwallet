@@ -6,8 +6,6 @@
 
 Rust implementation of a Hierarchical Deterministic (HD) Wallet generator for **200+ cryptocurrencies**.
 
-> **Beta notice:** This project is in active beta testing. APIs, CLI flags, and behavior may change between releases. If you find bugs or compatibility issues, please [open an issue](https://github.com/itsm3abena/rust-hdwallet/issues) or help us fix them — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 This library is a Rust port inspired by the excellent [python-hdwallet](https://github.com/hdwallet-io/python-hdwallet) project. It offers a flexible and scalable solution for developers integrating multi-currency wallet functionality: secure seed generation, robust key management, and streamlined account control across many blockchains.
 
 | Features | Protocols |
@@ -24,7 +22,7 @@ This library is a Rust port inspired by the excellent [python-hdwallet](https://
 
 ## Installation
 
-Published on [crates.io](https://crates.io/crates/rust-hdwallet). **Requires Rust 1.75 or later.**
+Published on [crates.io](https://crates.io/crates/rust-hdwallet). **Requires Rust 1.85 or later.**
 
 ### Library
 
@@ -181,7 +179,7 @@ cargo test --test hdwallet_hdwallet_bip44
 
 ## Contributing
 
-We welcome bug reports, feature requests, documentation improvements, and pull requests — especially during this beta phase.
+We welcome bug reports, feature requests, documentation improvements, and pull requests.
 
 - Open an [issue](https://github.com/itsm3abena/rust-hdwallet/issues) to report bugs or discuss changes before large PRs.
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for setup steps, coding guidelines, and the pull request workflow.

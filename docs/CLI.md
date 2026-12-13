@@ -2,7 +2,7 @@
 
 Command-line interface for **rust-hdwallet** (`0.1.0`). Use this guide to install the CLI and run copy-paste examples against known test vectors.
 
-> **Beta:** Behavior and flags may change. If something fails, [open an issue](https://github.com/itsm3abena/rust-hdwallet/issues) with the exact command and output.
+> If something fails, [open an issue](https://github.com/itsm3abena/rust-hdwallet/issues) with the exact command and output.
 
 ## Install
 
@@ -351,7 +351,7 @@ cargo test
 
 ## Report issues
 
-When reporting CLI bugs during beta, include:
+When reporting CLI bugs, include:
 
 1. `hdwallet --version`
 2. Full command (redact real mnemonics)

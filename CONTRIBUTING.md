@@ -1,6 +1,6 @@
 # Contributing to rust-hdwallet
 
-Thank you for helping improve **rust-hdwallet**. This project is in **beta**, so feedback, bug reports, and contributions are especially valuable right now.
+Thank you for helping improve **rust-hdwallet**. Feedback, bug reports, and contributions are all welcome.
 
 Please read this guide before opening a pull request. For larger changes, open an [issue](https://github.com/itsm3abena/rust-hdwallet/issues) first so we can agree on the approach.
 
@@ -105,9 +105,9 @@ If reviewers request changes, push additional commits to the same branch — the
 - **Security** — Never commit real mnemonics, private keys, or seeds. Use test vectors from `tests/data/` or well-known public examples (e.g. BIP39 test mnemonics).
 - **CLI changes** — Update help text and mention new flags in the PR description; update README examples if user-facing behavior changes.
 
-## Reporting Issues (Beta Feedback)
+## Reporting Issues
 
-When filing a bug during beta testing, please include:
+When filing a bug, please include:
 
 | Field | Example |
 |:------|:--------|
