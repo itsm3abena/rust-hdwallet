@@ -1,6 +1,6 @@
 [package]
 name = "rust-hdwallet"
-version = "0.1.0-beta"
+version = "0.1.0"
 edition = "2024"
 description = "Hierarchical deterministic wallet library for deriving cryptocurrency keys, addresses, and mnemonics."
 license = "MIT"

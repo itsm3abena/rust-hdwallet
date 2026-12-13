@@ -111,7 +111,7 @@ When filing a bug during beta testing, please include:
 
 | Field | Example |
 |:------|:--------|
-| `rust-hdwallet` version / commit | `0.1.0-beta` or `abc1234` |
+| `rust-hdwallet` version / commit | `0.1.0` or `abc1234` |
 | Rust version | `rustc 1.85.0` |
 | OS | Windows 11, Ubuntu 24.04, macOS 15 |
 | Input | CLI flags, mnemonic type, symbol, HD standard, path |
