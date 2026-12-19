@@ -14,6 +14,14 @@ impl Mainnet {
     pub const XPUBLIC_KEY_VERSIONS: XPublicKeyVersions = &[("P2PKH", 0x0488b21e)];
 }
 
+pub struct Testnet;
+
+impl Testnet {
+    pub const NAME: &'static str = "testnet";
+    pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[("P2PKH", 0x04358394)];
+    pub const XPUBLIC_KEY_VERSIONS: XPublicKeyVersions = &[("P2PKH", 0x043587cf)];
+}
+
 pub static MAINNET: NetworkDescriptor = NetworkDescriptor {
     name: Mainnet::NAME,
     public_key_address_prefix: None,
@@ -36,7 +44,29 @@ pub static MAINNET: NetworkDescriptor = NetworkDescriptor {
     reward_address_hrp: None,
 };
 
-pub static NETWORKS: &[(&'static str, &'static NetworkDescriptor)] = &[("MAINNET", &MAINNET)];
+pub static TESTNET: NetworkDescriptor = NetworkDescriptor {
+    name: Testnet::NAME,
+    public_key_address_prefix: None,
+    script_address_prefix: None,
+    hrp: None,
+    witness_versions: None,
+    xprivate_key_versions: Some(Testnet::XPRIVATE_KEY_VERSIONS),
+    xpublic_key_versions: Some(Testnet::XPUBLIC_KEY_VERSIONS),
+    message_prefix: None,
+    wif_prefix: None,
+    legacy_public_key_address_prefix: None,
+    std_public_key_address_prefix: None,
+    legacy_script_address_prefix: None,
+    std_script_address_prefix: None,
+    standard: None,
+    integrated: None,
+    sub_address: None,
+    network_type: None,
+    payment_address_hrp: None,
+    reward_address_hrp: None,
+};
+
+pub static NETWORKS: &[(&'static str, &'static NetworkDescriptor)] = &[("MAINNET", &MAINNET), ("TESTNET", &TESTNET)];
 
 pub static ADDRESS_TYPE_LABELS: AddressTypes = &[("TON", "Ton")];
 
@@ -91,7 +121,7 @@ impl Ton {
     pub fn network_descriptor(&self) -> &'static NetworkDescriptor {
         match self.network {
             NetworkName::Mainnet => &MAINNET,
-            NetworkName::Testnet | NetworkName::Regtest => &MAINNET,
+            NetworkName::Testnet | NetworkName::Regtest => &TESTNET,
         }
     }
 }

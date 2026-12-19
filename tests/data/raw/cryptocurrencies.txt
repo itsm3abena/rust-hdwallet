@@ -31,7 +31,7 @@ Brit-Coin              BRIT      70               mainnet               SLIP10-S
 Bitcoin                BTC        0      mainnet, testnet, regtest      SLIP10-Secp256k1   
 Bitcoin-Atom           BCA       185              mainnet               SLIP10-Secp256k1   
 Bitcoin-Cash           BCH       145     mainnet, testnet, regtest      SLIP10-Secp256k1   
-Bitcoin-Cash-SLP       SLP       245          mainnet, testnet          SLIP10-Secp256k1   
+Bitcoin-Cash-SLP       SLP       145          mainnet, testnet          SLIP10-Secp256k1   
 Bitcoin-Gold           BTG       156              mainnet               SLIP10-Secp256k1   
 Bitcoin-Green          BITG      222              mainnet               SLIP10-Secp256k1   
 Bitcoin-Plus           XBC       65               mainnet               SLIP10-Secp256k1   
@@ -60,7 +60,7 @@ Digitalcoin            DGC       18               mainnet               SLIP10-S
 Divi                   DIVI      301          mainnet, testnet          SLIP10-Secp256k1   
 Dogecoin               DOGE       3           mainnet, testnet          SLIP10-Secp256k1   
 dYdX                   DYDX   22000118            mainnet               SLIP10-Secp256k1   
-eCash                  XEC       899          mainnet, testnet          SLIP10-Secp256k1   
+eCash                  XEC       145          mainnet, testnet          SLIP10-Secp256k1   
 E-Coin                 ECN       115              mainnet               SLIP10-Secp256k1   
 EDR-Coin               EDRC      56               mainnet               SLIP10-Secp256k1   
 e-Gulden               EFL       78               mainnet               SLIP10-Secp256k1   
@@ -97,7 +97,7 @@ Horizen                ZEN       121              mainnet               SLIP10-S
 Hush                   HUSH      197              mainnet               SLIP10-Secp256k1   
 Huobi-Token             HT       553              mainnet               SLIP10-Secp256k1   
 Icon                   ICX       74               mainnet               SLIP10-Secp256k1   
-Injective              INJ    22000119            mainnet               SLIP10-Secp256k1   
+Injective              INJ       60               mainnet               SLIP10-Secp256k1   
 InsaneCoin             INSN      68               mainnet               SLIP10-Secp256k1   
 Internet-Of-People     IOP       66               mainnet               SLIP10-Secp256k1   
 IRISnet                IRIS      566              mainnet               SLIP10-Secp256k1   
@@ -141,7 +141,7 @@ NuBits                 NBT       12               mainnet               SLIP10-S
 Omni                   OMNI      200          mainnet, testnet          SLIP10-Secp256k1   
 Onix                   ONX       174              mainnet               SLIP10-Secp256k1   
 Ontology               ONT      1024              mainnet               SLIP10-Nist256p1   
-Optimism                OP       614              mainnet               SLIP10-Secp256k1   
+Optimism                OP       60               mainnet               SLIP10-Secp256k1   
 Osmosis                OSMO   10000118            mainnet               SLIP10-Secp256k1   
 OK-Cash                 OK       69               mainnet               SLIP10-Secp256k1   
 OKT-Chain              OKT       996              mainnet               SLIP10-Secp256k1   
@@ -152,7 +152,7 @@ Phore                  PHR       444              mainnet               SLIP10-S
 Pi-Network              PI     314159             mainnet                SLIP10-Ed25519    
 Pinkcoin               PINK      117              mainnet               SLIP10-Secp256k1   
 Pivx                   PIVX      119          mainnet, testnet          SLIP10-Secp256k1   
-Polygon               MATIC      966              mainnet               SLIP10-Secp256k1   
+Polygon               MATIC      60               mainnet               SLIP10-Secp256k1   
 PoSW-Coin              POSW      47               mainnet               SLIP10-Secp256k1   
 Potcoin                POT       81               mainnet               SLIP10-Secp256k1   
 Project-Coin           PRJ       533              mainnet               SLIP10-Secp256k1   
@@ -187,7 +187,7 @@ Tezos                  XTZ      1729              mainnet                SLIP10-
 Theta                 THETA      500              mainnet               SLIP10-Secp256k1   
 Thought-AI             THT       502              mainnet               SLIP10-Secp256k1   
 TOA-Coin               TOA       159              mainnet               SLIP10-Secp256k1   
-Ton                    TON       607              mainnet                SLIP10-Ed25519    
+Ton                    TON       607          mainnet, testnet           SLIP10-Ed25519    
 Tron                   TRX       195              mainnet               SLIP10-Secp256k1   
 TWINS                 TWINS      970          mainnet, testnet          SLIP10-Secp256k1   
 Ultimate-Secure-Cash   USC       112              mainnet               SLIP10-Secp256k1   

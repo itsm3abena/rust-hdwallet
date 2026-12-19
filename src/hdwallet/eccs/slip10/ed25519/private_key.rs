@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::marker::PhantomData;
 
-use crate::hdwallet::libs::ed25519::{scalar_is_valid, COORD_BYTE_LEN};
+use crate::hdwallet::libs::ed25519::COORD_BYTE_LEN;
 
 use crate::hdwallet::eccs::EccsError;
 use crate::hdwallet::eccs::iprivate_key::IPrivateKey;
@@ -34,11 +34,8 @@ impl<V: Ed25519Variant> IPrivateKey for Slip10Ed25519PrivateKey<V> {
         if bytes.len() != COORD_BYTE_LEN {
             return Err(EccsError::InvalidEd25519);
         }
+        // The secret is a seed that gets hashed into a scalar, so any 32 bytes are valid
         let arr: [u8; COORD_BYTE_LEN] = bytes.try_into().map_err(|_| EccsError::InvalidEd25519)?;
-        let v = crate::hdwallet::libs::ed25519::int_decode(&arr);
-        if !scalar_is_valid(&v) {
-            return Err(EccsError::InvalidEd25519);
-        }
         Ok(Self {
             secret: arr,
             _v: PhantomData,

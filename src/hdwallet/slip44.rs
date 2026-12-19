@@ -24,7 +24,7 @@ pub mod coin_types {
     pub const BITCOIN: u32 = 0;
     pub const BITCOIN_ATOM: u32 = 185;
     pub const BITCOIN_CASH: u32 = 145;
-    pub const BITCOIN_CASH_SLP: u32 = 245;
+    pub const BITCOIN_CASH_SLP: u32 = 145;
     pub const BITCOIN_GOLD: u32 = 156;
     pub const BITCOIN_GREEN: u32 = 222;
     pub const BITCOIN_PLUS: u32 = 65;
@@ -60,7 +60,7 @@ pub mod coin_types {
     pub const DIVI: u32 = 301;
     pub const DOGECOIN: u32 = 3;
     pub const DYDX: u32 = 22_000_118;
-    pub const ECASH: u32 = 899;
+    pub const ECASH: u32 = 145;
     pub const ECOIN: u32 = 115;
     pub const EDRCOIN: u32 = 56;
     pub const EGULDEN: u32 = 78;
@@ -97,7 +97,7 @@ pub mod coin_types {
     pub const HUSH: u32 = 197;
     pub const HUOBI_TOKEN: u32 = 553;
     pub const ICON: u32 = 74;
-    pub const INJECTIVE: u32 = 22_000_119;
+    pub const INJECTIVE: u32 = 60;
     pub const INSANE_COIN: u32 = 68;
     pub const INTERNET_OF_PEOPLE: u32 = 66;
     pub const IRISNET: u32 = 566;
@@ -141,7 +141,7 @@ pub mod coin_types {
     pub const OMNI: u32 = 200;
     pub const ONIX: u32 = 174;
     pub const ONTOLOGY: u32 = 1024;
-    pub const OPTIMISM: u32 = 614;
+    pub const OPTIMISM: u32 = 60;
     pub const OSMOSIS: u32 = 10_000_118;
     pub const PARTICL: u32 = 44;
     pub const PEERCOIN: u32 = 6;
@@ -150,7 +150,7 @@ pub mod coin_types {
     pub const PI_NETWORK: u32 = 314_159;
     pub const PINKCOIN: u32 = 117;
     pub const PIVX: u32 = 119;
-    pub const POLYGON: u32 = 966;
+    pub const POLYGON: u32 = 60;
     pub const POSW_COIN: u32 = 47;
     pub const POTCOIN: u32 = 81;
     pub const PROJECT_COIN: u32 = 533;

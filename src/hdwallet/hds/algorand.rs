@@ -431,6 +431,10 @@ impl AlgorandHd {
     }
 
     pub fn drive(&mut self, index: u32) -> Result<&mut Self> {
+        // The depth is serialized as a single byte
+        if self.depth >= 255 {
+            return Err(Error::new("Derivation depth can't exceed 255", None, None, None));
+        }
         let index_bytes = index.to_le_bytes();
         let cc = self.chain_code;
 

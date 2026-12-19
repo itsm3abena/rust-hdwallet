@@ -9,6 +9,8 @@ const GENERATOR: [u64; 5] = [
 ];
 
 const CHECKSUM_SIZE: usize = 8;
+/// Hash size in bytes, indexed by the 3 size bits of the version byte.
+const HASH_SIZES: [usize; 8] = [20, 24, 28, 32, 40, 48, 56, 64];
 
 fn charset_index(c: char) -> Option<u8> {
     CHARSET.find(c).map(|i| i as u8)
@@ -56,34 +58,40 @@ pub fn cashaddr_encode(hrp: &str, payload: &[u8]) -> Option<String> {
     encode_payload(hrp, &data)
 }
 
+/// Checks the reserved bit and that the size bits match the hash length.
+fn is_valid_version(version: u8, hash_len: usize) -> bool {
+    version & 0x80 == 0 && HASH_SIZES[usize::from(version & 0x07)] == hash_len
+}
+
+/// Decodes a CashAddr address into its version byte followed by its hash.
+///
+/// The prefix may be omitted from `address`; the checksum, which covers it, is then
+/// verified with `hrp`. Mixed case addresses are rejected.
 pub fn cashaddr_decode(hrp: &str, address: &str) -> Option<Vec<u8>> {
-    let hrp_expected = hrp.to_ascii_lowercase();
-    let (hrp_in_addr, payload_part) = match address.split_once(':') {
-        Some((h, rest)) => (Some(h.to_ascii_lowercase()), rest),
-        None => (None, address),
-    };
-    if let Some(ref h) = hrp_in_addr {
-        if h != &hrp_expected {
-            return None;
-        }
-    }
-    let payload_lower = payload_part.to_ascii_lowercase();
-    if !payload_lower.chars().all(|c| CHARSET.contains(c)) {
+    let hrp = hrp.to_ascii_lowercase();
+    let lowercase = address.to_ascii_lowercase();
+    if lowercase != address && address.to_ascii_uppercase() != address {
         return None;
     }
-    let mut data = Vec::with_capacity(payload_lower.len());
-    for c in payload_lower.chars() {
-        data.push(charset_index(c)?);
+    let payload = match lowercase.split_once(':') {
+        Some((prefix, _)) if prefix != hrp => return None,
+        Some((_, payload)) => payload,
+        None => lowercase.as_str(),
+    };
+
+    let data = payload.chars().map(charset_index).collect::<Option<Vec<u8>>>()?;
+    if data.len() <= CHECKSUM_SIZE {
+        return None;
     }
-    if hrp_in_addr.is_some() {
-        let mut values = hrp_expand(&hrp_expected);
-        values.extend_from_slice(&data);
-        if polymod(&values) != 0 {
-            return None;
-        }
+    let mut values = hrp_expand(&hrp);
+    values.extend_from_slice(&data);
+    if polymod(&values) != 0 {
+        return None;
     }
-    data.truncate(data.len().saturating_sub(CHECKSUM_SIZE));
-    convertbits(&data, 5, 8, false)
+
+    let decoded = convertbits(&data[..data.len() - CHECKSUM_SIZE], 5, 8, false)?;
+    let (version, hash) = decoded.split_first()?;
+    is_valid_version(*version, hash.len()).then_some(decoded)
 }
 
 #[cfg(test)]
@@ -99,5 +107,39 @@ mod tests {
         assert!(enc.starts_with("bitcoincash:q"));
         let dec = cashaddr_decode("bitcoincash", &enc).expect("decode");
         assert_eq!(dec, payload);
+    }
+
+    const ADDRESS: &str = "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a";
+
+    #[test]
+    fn decode_accepts_missing_prefix_and_uppercase() {
+        let expected = cashaddr_decode("bitcoincash", ADDRESS).expect("decode");
+        let (_, payload) = ADDRESS.split_once(':').unwrap();
+        for address in [payload.to_string(), ADDRESS.to_uppercase()] {
+            assert_eq!(cashaddr_decode("bitcoincash", &address), Some(expected.clone()));
+        }
+    }
+
+    #[test]
+    fn decode_rejects_invalid_addresses() {
+        let (_, payload) = ADDRESS.split_once(':').unwrap();
+        let typo = payload.replacen("qpm", "qpn", 1);
+        let invalid = [
+            typo.clone(),
+            format!("bitcoincash:{typo}"),
+            payload.replacen('q', "Q", 1),
+            format!("bchtest:{payload}"),
+            "bitcoincash:".to_string(),
+        ];
+        for address in invalid {
+            assert_eq!(cashaddr_decode("bitcoincash", &address), None, "{address}");
+        }
+        // Reserved bit set, and a size that doesn't match the hash
+        for version in [0x80, 0x03] {
+            let mut data = vec![version];
+            data.extend([0u8; 20]);
+            let address = cashaddr_encode("bitcoincash", &data).unwrap();
+            assert_eq!(cashaddr_decode("bitcoincash", &address), None);
+        }
     }
 }

@@ -3,10 +3,8 @@ use std::collections::HashSet;
 use bitcoin::Network;
 use serde_json::{json, Map, Value};
 
-use crate::hdwallet::addresses::iaddress::{EncodeKwargs, EncodePublicKey, IAddress};
-use crate::hdwallet::addresses::{
-    P2PKHAddress, P2TRAddress, P2WPKHAddress, P2WPKHInP2SHAddress, Addresses,
-};
+use crate::hdwallet::addresses::iaddress::{EncodeKwargs, EncodePublicKey};
+use crate::hdwallet::addresses::Addresses;
 use crate::hdwallet::consts::PublicKeyTypes;
 use crate::hdwallet::cryptocurrencies::icryptocurrency::CryptocurrencyDescriptor;
 use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, resolve_network};
@@ -23,6 +21,7 @@ use crate::hdwallet::hds::cardano::CardanoHd;
 use crate::hdwallet::hds::electrum::{ElectrumV1Hd, ElectrumV2Hd};
 use crate::hdwallet::hds::ihd::Ihd;
 use crate::hdwallet::hds::monero::MoneroHd;
+use crate::hdwallet::hds::slip10::Slip10Hd;
 use crate::hdwallet::hds::Hds;
 use crate::hdwallet::mnemonics::{
     AlgorandMnemonic, BIP39Mnemonic, ElectrumV1Mnemonic, ElectrumV2Mnemonic, IMnemonic,
@@ -59,9 +58,12 @@ pub struct HDWallet {
     backend: Option<HdBackend>,
 }
 
-#[derive(Debug)]
+/// The BIP32-family operations, whatever the curve.
+type DynBip32Hd = dyn Ihd + Send + Sync;
+
 enum HdBackend {
-    Bip32(Bip32Hd),
+    /// [`Bip32Hd`] on Secp256k1, [`Slip10Hd`] on any other curve.
+    Bip32(Box<DynBip32Hd>),
     ElectrumV1(ElectrumV1Hd),
     ElectrumV2(ElectrumV2Hd),
     Cardano(CardanoHd),
@@ -335,21 +337,7 @@ impl HDWallet {
                 Ok(())
             }
             _ => {
-                let mut bip32 = Bip32Hd::from_seed(
-                    map_bitcoin_network(self.network.name),
-                    &[0u8; 32],
-                )?;
-                bip32.configure(
-                    self.network.wif_prefix,
-                    &self.public_key_type,
-                    strict,
-                );
-                if self.uses_bip32_hd() {
-                    bip32.set_xkey_versions(
-                        xprivate_version_for_semantic(&self.network, self.semantic.as_deref()),
-                        xpublic_version_for_semantic(&self.network, self.semantic.as_deref()),
-                    );
-                }
+                let mut bip32 = self.new_bip32_backend(strict)?;
                 bip32.from_xprivate_key(xprivate_key, encoded, strict)?;
                 self.backend = Some(HdBackend::Bip32(bip32));
                 Ok(())
@@ -399,21 +387,7 @@ impl HDWallet {
                 Ok(())
             }
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
-                let mut bip32 = Bip32Hd::from_seed(
-                    map_bitcoin_network(self.network.name),
-                    &[0u8; 32],
-                )?;
-                bip32.configure(
-                    self.network.wif_prefix,
-                    &self.public_key_type,
-                    strict,
-                );
-                if self.uses_bip32_hd() {
-                    bip32.set_xkey_versions(
-                        xprivate_version_for_semantic(&self.network, self.semantic.as_deref()),
-                        xpublic_version_for_semantic(&self.network, self.semantic.as_deref()),
-                    );
-                }
+                let mut bip32 = self.new_bip32_backend(strict)?;
                 bip32.from_xpublic_key(xpublic_key, encoded, strict)?;
                 self.backend = Some(HdBackend::Bip32(bip32));
                 Ok(())
@@ -455,15 +429,7 @@ impl HDWallet {
                 Ok(())
             }
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
-                let mut bip32 = Bip32Hd::from_seed(
-                    map_bitcoin_network(self.network.name),
-                    &[0u8; 32],
-                )?;
-                bip32.configure(
-                    self.network.wif_prefix,
-                    &self.public_key_type,
-                    self.strict,
-                );
+                let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_private_key(private_key)?;
                 self.backend = Some(HdBackend::Bip32(bip32));
                 Ok(())
@@ -486,15 +452,7 @@ impl HDWallet {
                 Ok(())
             }
             other if self.uses_bip32_hd() || other == "Electrum-V2" => {
-                let mut bip32 = Bip32Hd::from_seed(
-                    map_bitcoin_network(self.network.name),
-                    &[0u8; 32],
-                )?;
-                bip32.configure(
-                    self.network.wif_prefix,
-                    &self.public_key_type,
-                    self.strict,
-                );
+                let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_wif(wif)?;
                 self.backend = Some(HdBackend::Bip32(bip32));
                 Ok(())
@@ -524,15 +482,7 @@ impl HDWallet {
                 Ok(())
             }
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
-                let mut bip32 = Bip32Hd::from_seed(
-                    map_bitcoin_network(self.network.name),
-                    &[0u8; 32],
-                )?;
-                bip32.configure(
-                    self.network.wif_prefix,
-                    &self.public_key_type,
-                    self.strict,
-                );
+                let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_public_key(public_key)?;
                 self.backend = Some(HdBackend::Bip32(bip32));
                 Ok(())
@@ -857,43 +807,8 @@ impl HDWallet {
                         object.insert("at".to_string(), at);
                     }
                 }
-                if self.hd.as_str() == "BIP32" {
-                    if let Some(addresses) =
-                        self.build_addresses_dump(bip32.public_key().as_deref())?
-                    {
-                        if let Some(object) = dump.as_object_mut() {
-                            object.insert("addresses".to_string(), addresses);
-                        }
-                    }
-                } else if matches!(
-                    self.hd.as_str(),
-                    "BIP44" | "BIP49" | "BIP84" | "BIP86" | "BIP141"
-                ) {
-                    if let Some(object) = dump.as_object_mut() {
-                        object.insert(
-                            "address".to_string(),
-                            json!(self.encode_address(bip32.public_key().as_deref())?),
-                        );
-                    }
-                } else if let Some(addresses) =
-                    self.build_addresses_dump(bip32.public_key().as_deref())?
-                {
-                    if let Some(object) = dump.as_object_mut() {
-                        if addresses.as_object().map(|m| !m.is_empty()).unwrap_or(false) {
-                            object.insert("addresses".to_string(), addresses);
-                        }
-                        if !object.contains_key("address") {
-                            object.insert(
-                                "address".to_string(),
-                                json!(self.encode_address(bip32.public_key().as_deref()).ok()),
-                            );
-                        }
-                    }
-                } else if let Some(object) = dump.as_object_mut() {
-                    object.insert(
-                        "address".to_string(),
-                        json!(self.encode_address(bip32.public_key().as_deref())?),
-                    );
+                if let Some(object) = dump.as_object_mut() {
+                    self.insert_addresses(object, bip32.public_key().as_deref())?;
                 }
                 Ok(dump)
             }
@@ -976,90 +891,113 @@ impl HDWallet {
         }
     }
 
-    fn build_addresses_dump(&self, public_key: Option<&str>) -> Result<Option<Value>, Error> {
-        let public_key = match public_key {
-            Some(value) => value,
-            None => return Ok(None),
-        };
-        if self.cryptocurrency.addresses.len() <= 1 && self.cryptocurrency.name != "Tezos" {
-            return Ok(None);
+    /// Adds `address` or `addresses` to a derivation dump, with the same layout as
+    /// python-hdwallet: coins with several address formats or types list them all.
+    fn insert_addresses(
+        &self,
+        dump: &mut Map<String, Value>,
+        public_key: Option<&str>,
+    ) -> Result<(), Error> {
+        let public_key = public_key.ok_or_else(|| {
+            Error::new("Public key is not available for address encoding", None, None, None)
+        })?;
+        let has_one_address = self.cryptocurrency.addresses.len() <= 1
+            && !matches!(self.cryptocurrency.name, "Tezos" | "Ton");
+        if has_one_address {
+            let address =
+                self.encode_address(self.cryptocurrency.default_address, public_key, |_| ())?;
+            dump.insert("address".to_string(), json!(address));
+            return Ok(());
         }
 
         let mut addresses = Map::new();
-        let public_key_input = EncodePublicKey::Str(public_key);
-
-        if matches!(
-            self.cryptocurrency.name,
-            "Bitcoin-Cash" | "Bitcoin-Cash-SLP" | "eCash"
-        ) {
-            let kwargs = self.base_encode_kwargs(None);
-            if let Some(address_types) = self.cryptocurrency.address_types {
-                for (label, _) in address_types {
+        match self.cryptocurrency.name {
+            "Avalanche" => {
+                addresses.insert(
+                    "c-chain".to_string(),
+                    json!(self.encode_address("Ethereum", public_key, |_| ())?),
+                );
+                for chain in ["p-chain", "x-chain"] {
+                    let address = self.encode_address("Avalanche", public_key, |kwargs| {
+                        kwargs.address_type = Some(chain);
+                    })?;
+                    addresses.insert(chain.to_string(), json!(address));
+                }
+            }
+            "Binance" => {
+                for (chain, address_name) in [("chain", "Cosmos"), ("smart-chain", "Ethereum")] {
+                    let address = self.encode_address(address_name, public_key, |_| ())?;
+                    addresses.insert(chain.to_string(), json!(address));
+                }
+            }
+            "Bitcoin-Cash" | "Bitcoin-Cash-SLP" | "eCash" => {
+                for label in ["std", "legacy"] {
                     for address_name in self.cryptocurrency.addresses {
-                        let registry =
-                            resolve_address_registry_name(self.cryptocurrency.address_types, address_name);
-                        let mut address_kwargs = kwargs.clone();
-                        address_kwargs.witness_version = self
-                            .network
-                            .witness_versions
-                            .and_then(|versions| versions.get_witness_version(registry));
-                        address_kwargs.public_key_address_prefix = legacy_or_std_prefix(
-                            self.network.legacy_public_key_address_prefix,
-                            self.network.std_public_key_address_prefix,
-                            label,
+                        let address = self.encode_address(address_name, public_key, |kwargs| {
+                            kwargs.public_key_address_prefix = legacy_or_std_prefix(
+                                self.network.legacy_public_key_address_prefix,
+                                self.network.std_public_key_address_prefix,
+                                label,
+                            );
+                            kwargs.script_address_prefix = legacy_or_std_prefix(
+                                self.network.legacy_script_address_prefix,
+                                self.network.std_script_address_prefix,
+                                label,
+                            );
+                        })?;
+                        addresses.insert(
+                            format!("{label}-{}", address_name.to_ascii_lowercase()),
+                            json!(address),
                         );
-                        address_kwargs.script_address_prefix = legacy_or_std_prefix(
-                            self.network.legacy_script_address_prefix,
-                            self.network.std_script_address_prefix,
-                            label,
-                        );
-                        if let Ok(scheme) = Addresses::address(registry) {
-                            if let Ok(encoded) = scheme.encode(public_key_input, &address_kwargs) {
-                                addresses.insert(
-                                    format!(
-                                        "{}-{}",
-                                        label.to_ascii_lowercase(),
-                                        address_name.to_ascii_lowercase()
-                                    ),
-                                    json!(encoded),
-                                );
-                            }
-                        }
                     }
                 }
             }
-        } else if self.cryptocurrency.name == "Tezos" {
-            let kwargs = self.base_encode_kwargs(None);
-            if let Some(prefixes) = self.cryptocurrency.address_prefixes {
-                for prefix in prefixes {
-                    let mut address_kwargs = kwargs.clone();
-                    address_kwargs.address_prefix = Some(prefix);
-                    if let Ok(scheme) = Addresses::address("Tezos") {
-                        if let Ok(encoded) = scheme.encode(public_key_input, &address_kwargs) {
-                            addresses.insert(prefix.to_string(), json!(encoded));
-                        }
-                    }
+            "Tezos" => {
+                for prefix in ["tz1", "tz2", "tz3"] {
+                    let address = self.encode_address("Tezos", public_key, |kwargs| {
+                        kwargs.address_prefix = Some(prefix);
+                    })?;
+                    addresses.insert(prefix.to_string(), json!(address));
                 }
             }
-        } else {
-            for address_name in self.cryptocurrency.addresses {
-                let registry =
-                    resolve_address_registry_name(self.cryptocurrency.address_types, address_name);
-                let key = address_name.to_ascii_lowercase().replace('-', "_");
-                let kwargs = self.base_encode_kwargs(Some(registry));
-                if let Ok(scheme) = Addresses::address(registry) {
-                    if let Ok(encoded) = scheme.encode(public_key_input, &kwargs) {
-                        addresses.insert(key, json!(encoded));
+            "Ton" => {
+                for wallet_version in ["v4r2", "v5r1"] {
+                    let address = self.encode_address("Ton", public_key, |kwargs| {
+                        kwargs.wallet_version = Some(wallet_version);
+                    })?;
+                    addresses.insert(wallet_version.to_string(), json!(address));
+                }
+            }
+            _ => {
+                let address_name = match (self.hd.as_str(), self.semantic.as_deref()) {
+                    ("BIP44", _) => Some("P2PKH"),
+                    ("BIP49", _) | ("BIP141", Some("p2wpkh-in-p2sh")) => Some("P2WPKH-In-P2SH"),
+                    ("BIP84", _) | ("BIP141", Some("p2wpkh")) => Some("P2WPKH"),
+                    ("BIP86", _) => Some("P2TR"),
+                    ("BIP141", Some("p2wsh")) => Some("P2WSH"),
+                    ("BIP141", Some("p2wsh-in-p2sh")) => Some("P2WSH-In-P2SH"),
+                    ("BIP32", _) => None,
+                    _ => Some(self.cryptocurrency.default_address),
+                };
+                if let Some(address_name) = address_name {
+                    let address = self.encode_address(address_name, public_key, |_| ())?;
+                    dump.insert("address".to_string(), json!(address));
+                }
+                if !matches!(self.hd.as_str(), "BIP44" | "BIP49" | "BIP84" | "BIP86" | "BIP141") {
+                    for address_name in self.cryptocurrency.addresses {
+                        let address = self.encode_address(address_name, public_key, |_| ())?;
+                        addresses.insert(
+                            address_name.to_ascii_lowercase().replace('-', "_"),
+                            json!(address),
+                        );
                     }
                 }
             }
         }
-
-        if addresses.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(Value::Object(addresses)))
+        if !addresses.is_empty() {
+            dump.insert("addresses".to_string(), Value::Object(addresses));
         }
+        Ok(())
     }
 
     fn base_encode_kwargs(&self, address_registry: Option<&str>) -> EncodeKwargs<'_> {
@@ -1083,6 +1021,7 @@ impl HDWallet {
                 .params
                 .and_then(|params| params.alphabet),
             hrp: self.network.hrp,
+            ton_testnet: Some(self.network.name == "testnet"),
             ..Default::default()
         }
     }
@@ -1103,53 +1042,45 @@ impl HDWallet {
         Ok(())
     }
 
-    fn encode_address(&self, public_key: Option<&str>) -> Result<String, Error> {
-        let public_key = public_key.ok_or_else(|| {
-            Error::new("Public key is not available for address encoding", None, None, None)
-        })?;
-        let address_registry = if self.cryptocurrency.name == "Ton" {
-            "Ton"
-        } else {
-            match self.hd.as_str() {
-                "BIP49" => "P2WPKH-In-P2SH",
-                "BIP84" | "BIP141" if self.semantic.as_deref() == Some("p2wpkh") => "P2WPKH",
-                "BIP141" if self.semantic.as_deref() == Some("p2wpkh-in-p2sh") => "P2WPKH-In-P2SH",
-                "BIP141" if self.semantic.as_deref() == Some("p2wsh") => "P2WSH",
-                "BIP141" if self.semantic.as_deref() == Some("p2wsh-in-p2sh") => "P2WSH-In-P2SH",
-                "BIP86" => "P2TR",
-                "BIP44" => "P2PKH",
-                _ => self.cryptocurrency.default_address,
-            }
-        };
-        let kwargs = self.base_encode_kwargs(Some(address_registry));
-        let public_key_input = EncodePublicKey::Str(public_key);
-        if self.cryptocurrency.addresses.len() > 1
-            || matches!(self.hd.as_str(), "BIP32" | "BIP141")
-        {
-            return match self.hd.as_str() {
-                "BIP49" => P2WPKHInP2SHAddress.encode(public_key_input, &kwargs),
-                "BIP84" | "BIP141" if self.semantic.as_deref() == Some("p2wpkh") => {
-                    P2WPKHAddress.encode(public_key_input, &kwargs)
-                }
-                "BIP141" if self.semantic.as_deref() == Some("p2wpkh-in-p2sh") => {
-                    P2WPKHInP2SHAddress.encode(public_key_input, &kwargs)
-                }
-                "BIP86" => P2TRAddress.encode(public_key_input, &kwargs),
-                "BIP44" => P2PKHAddress.encode(public_key_input, &kwargs),
-                _ => Addresses::address(address_registry)
-                    .map_err(|error| Error::new(&error.to_string(), None, None, None))?
-                    .encode(public_key_input, &kwargs),
-            }
-            .map_err(|error| {
-                Error::new("Address encoding failed", Some(&error.to_string()), None, None)
-            });
+    fn encode_address<'a>(
+        &'a self,
+        address_name: &str,
+        public_key: &str,
+        adjust: impl FnOnce(&mut EncodeKwargs<'a>),
+    ) -> Result<String, Error> {
+        let scheme = Addresses::address(address_name)
+            .map_err(|error| Error::new(&error.to_string(), None, None, None))?;
+        let mut kwargs = self.base_encode_kwargs(Some(scheme.name()));
+        if matches!(scheme.name(), "Ergo" | "Filecoin" | "Stellar") {
+            kwargs.address_type = self.requested_address_type()?;
         }
-
-        Addresses::address(address_registry)
-            .map_err(|error| Error::new(&error.to_string(), None, None, None))?
-            .encode(public_key_input, &kwargs)
+        adjust(&mut kwargs);
+        scheme
+            .encode(EncodePublicKey::Str(public_key), &kwargs)
             .map_err(|error| {
                 Error::new("Address encoding failed", Some(&error.to_string()), None, None)
+            })
+    }
+
+    /// The label of the address type chosen by the user, `None` for the coin's default.
+    fn requested_address_type(&self) -> Result<Option<&'static str>, Error> {
+        let Some(requested) = self.address_type.as_deref() else {
+            return Ok(None);
+        };
+        let labels = self.cryptocurrency.address_types.unwrap_or(&[]);
+        labels
+            .iter()
+            .find(|(key, label)| {
+                key.eq_ignore_ascii_case(requested) || label.eq_ignore_ascii_case(requested)
+            })
+            .map(|(_, label)| Some(*label))
+            .ok_or_else(|| {
+                Error::new(
+                    &format!("Wrong {} address type", self.cryptocurrency.name),
+                    None,
+                    None,
+                    Some(requested),
+                )
             })
     }
 
@@ -1160,20 +1091,31 @@ impl HDWallet {
         )
     }
 
+    fn new_bip32_backend(&self, strict: bool) -> Result<Box<DynBip32Hd>, Error> {
+        let versions = (
+            xprivate_version_for_semantic(self.network, self.semantic.as_deref()),
+            xpublic_version_for_semantic(self.network, self.semantic.as_deref()),
+        );
+        if self.cryptocurrency.ecc != "SLIP10Secp256k1ECC" {
+            let mut hd = Slip10Hd::new(self.cryptocurrency.ecc)?;
+            hd.configure(self.network.wif_prefix, &self.public_key_type);
+            hd.set_xkey_versions(versions.0, versions.1);
+            return Ok(Box::new(hd));
+        }
+
+        let mut hd = Bip32Hd::from_seed(map_bitcoin_network(self.network.name), &[0u8; 32])?;
+        hd.configure(self.network.wif_prefix, &self.public_key_type, strict);
+        if self.uses_bip32_hd() {
+            hd.set_xkey_versions(versions.0, versions.1);
+        }
+        Ok(Box::new(hd))
+    }
+
     fn backend_from_seed(&self, seed_bytes: &[u8]) -> Result<HdBackend, Error> {
         match self.hd.as_str() {
             "BIP32" | "BIP44" | "BIP49" | "BIP84" | "BIP86" | "BIP141" => {
-                let mut bip32 =
-                    Bip32Hd::from_seed(map_bitcoin_network(self.network.name), seed_bytes)?;
-                bip32.configure(
-                    self.network.wif_prefix,
-                    &self.public_key_type,
-                    true,
-                );
-                bip32.set_xkey_versions(
-                    xprivate_version_for_semantic(&self.network, self.semantic.as_deref()),
-                    xpublic_version_for_semantic(&self.network, self.semantic.as_deref()),
-                );
+                let mut bip32 = self.new_bip32_backend(true)?;
+                bip32.from_seed(seed_bytes)?;
                 Ok(HdBackend::Bip32(bip32))
             }
             "Electrum-V1" => {
@@ -1404,6 +1346,10 @@ pub fn default_include_for_hd(hd: &str, cryptocurrency: &CryptocurrencyDescripto
         include = "at:path,addresses:p-chain,public_key,wif".to_string();
     } else if cryptocurrency.name == "Binance" {
         include = "at:path,addresses:chain,public_key,wif".to_string();
+    } else if cryptocurrency.name == "Tezos" {
+        include = "at:path,addresses:tz1,public_key,private_key".to_string();
+    } else if cryptocurrency.name == "Ton" {
+        include = "at:path,addresses:v5r1,public_key,private_key".to_string();
     } else if cryptocurrency.addresses.len() > 1
         || matches!(
             cryptocurrency.name,
@@ -1443,20 +1389,6 @@ pub fn flatten_dump_row(dump: &Value, include: &str) -> Map<String, Value> {
         }
     }
     row
-}
-
-fn resolve_address_registry_name(
-    address_types: Option<crate::hdwallet::cryptocurrencies::icryptocurrency::AddressTypes>,
-    address_key: &str,
-) -> &str {
-    if let Some(types) = address_types {
-        for (key, registry) in types {
-            if *key == address_key {
-                return registry;
-            }
-        }
-    }
-    address_key
 }
 
 fn derivation_at(derivation_name: &str, derivation: &dyn IDerivation) -> Value {
@@ -1561,6 +1493,7 @@ fn semantic_xkey_label(semantic: Option<&str>) -> &'static str {
         Some("p2wsh-in-p2sh") => "P2WSH_IN_P2SH",
         Some("p2tr") => "P2TR",
         Some("p2sh") => "P2SH",
+        Some("dogecoin") => "DOGECOIN",
         _ => "P2PKH",
     }
 }

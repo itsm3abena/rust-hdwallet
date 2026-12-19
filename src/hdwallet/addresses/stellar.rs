@@ -12,7 +12,7 @@ use super::iaddress::{
     AddressSchemeError, DecodeKwargs, EncodeKwargs, EncodePublicKey, IAddress,
 };
 
-const DEFAULT_ADDRESS_TYPE: &str = "private_key";
+const DEFAULT_ADDRESS_TYPE: &str = "public_key";
 const ADDRESS_TYPE_PRIVATE_KEY: u8 = 18 << 3;
 const ADDRESS_TYPE_PUBLIC_KEY: u8 = 6 << 3;
 const PUBKEY_LEN: usize = 32;

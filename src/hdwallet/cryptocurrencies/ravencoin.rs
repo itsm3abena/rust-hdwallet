@@ -13,7 +13,7 @@ impl Mainnet {
     pub const PUBLIC_KEY_ADDRESS_PREFIX: u32 = 0x3c;
     pub const SCRIPT_ADDRESS_PREFIX: u32 = 0x7a;
     pub const HRP: &'static str = "ra";
-    pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x0c, 0x0c]);
+    pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x00, 0x00]);
     pub const MESSAGE_PREFIX: &'static [u8] = b"Raven Signed Message:\n";
     pub const WIF_PREFIX: u8 = 0x80;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[

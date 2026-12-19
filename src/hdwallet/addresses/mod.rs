@@ -107,12 +107,12 @@ impl Addresses {
                 return Ok(*class);
             }
         }
-        let normalized = name.replace('_', "-");
-        if normalized != name {
-            for class in classes::CLASS_ORDER {
-                if class.name() == normalized {
-                    return Ok(*class);
-                }
+        // Cryptocurrencies refer to addresses by constant name, such as `P2WPKH_IN_P2SH`
+        let normalize = |value: &str| value.replace(['-', '_'], "").to_ascii_lowercase();
+        let normalized = normalize(name);
+        for class in classes::CLASS_ORDER {
+            if normalize(class.name()) == normalized {
+                return Ok(*class);
             }
         }
         let expected = Self::names().join(", ");

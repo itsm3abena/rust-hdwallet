@@ -57,10 +57,14 @@ impl BitcoinCashAddress {
         let decoded = cashaddr_decode(hrp, address).ok_or_else(|| {
             AddressSchemeError::Msg("invalid CashAddr".into())
         })?;
-        if decoded.len() < 21 {
-            return Err(AddressSchemeError::Msg("invalid CashAddr data".into()));
+        // Also guarantees a 20-byte hash, as the version byte encodes its size
+        if decoded[0] != P2PKH_VERSION_BYTE {
+            return Err(AddressSchemeError::Msg(format!(
+                "Invalid CashAddr version byte (expected: {P2PKH_VERSION_BYTE:#04x}, got: {:#04x})",
+                decoded[0]
+            )));
         }
-        Ok(hex::encode(&decoded[1..21]))
+        Ok(hex::encode(&decoded[1..]))
     }
 }
 
@@ -92,7 +96,7 @@ impl IAddress for BitcoinCashAddress {
     ) -> super::iaddress::AddressEncodeResult {
         if let Some((hrp_got, _)) = address.split_once(':') {
             let expected = Self::hrp_decode(kwargs);
-            if hrp_got != expected {
+            if !hrp_got.eq_ignore_ascii_case(expected) {
                 return Err(AddressSchemeError::Msg(format!(
                     "Invalid HRP (expected: {expected}, got: {hrp_got})"
                 )));

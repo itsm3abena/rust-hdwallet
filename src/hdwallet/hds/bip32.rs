@@ -478,7 +478,9 @@ impl Ihd for Bip32Hd {
         let network = self.network;
         let wif_prefix = self.wif_prefix;
         let compressed = self.compressed;
+        let versions = (self.xprivate_version, self.xpublic_version);
         *self = Self::from_seed(network, seed)?;
+        self.set_xkey_versions(versions.0, versions.1);
         self.wif_prefix = wif_prefix;
         self.compressed = compressed;
         self.strict = true;
@@ -533,12 +535,7 @@ impl Ihd for Bip32Hd {
     }
 
     fn wif_type(&self) -> Option<String> {
-        if self.import_mode == Bip32ImportMode::LeafPublic || self.watch_xpub.is_some() {
-            return None;
-        }
-        if self.active_xpriv().is_none() {
-            return None;
-        }
+        self.wif()?;
         Some(if self.compressed {
             "wif-compressed".to_string()
         } else {

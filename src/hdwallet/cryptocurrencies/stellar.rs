@@ -131,7 +131,7 @@ pub static DESCRIPTOR: CryptocurrencyDescriptor = CryptocurrencyDescriptor {
     addresses: Stellar::ADDRESSES,
     default_address: Stellar::DEFAULT_ADDRESS,
     address_types: Some(ADDRESS_TYPE_LABELS),
-    default_address_type: Some("PRIVATE_KEY"),
+    default_address_type: Some("PUBLIC_KEY"),
     address_prefixes: None,
     default_address_prefix: None,
     semantics: Stellar::SEMANTICS,

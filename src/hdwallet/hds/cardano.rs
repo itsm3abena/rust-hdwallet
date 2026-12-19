@@ -442,6 +442,10 @@ impl CardanoHd {
     }
 
     fn drive(&mut self, index: u32) -> HdResult<()> {
+        // The depth is serialized as a single byte
+        let next_depth = self.depth.checked_add(1).ok_or_else(|| {
+            Error::new("Derivation depth can't exceed 255", None, None, None)
+        })?;
         let index_bytes = if self.cardano_type.as_str() == CardanoTypes::BYRON_LEGACY {
             index.to_be_bytes()
         } else {
@@ -477,7 +481,7 @@ impl CardanoHd {
             self.public_key = Some(derived.public_key());
             self.chain_code = Some(h[HMAC_HALF..].try_into().unwrap());
             self.parent_fingerprint = self.fingerprint;
-            self.depth += 1;
+            self.depth = next_depth;
             self.index = index;
             self.update_fingerprint();
             return Ok(());
@@ -513,7 +517,7 @@ impl CardanoHd {
         self.private_key = None;
         self.chain_code = Some(h[HMAC_HALF..].try_into().unwrap());
         self.parent_fingerprint = self.fingerprint;
-        self.depth += 1;
+        self.depth = next_depth;
         self.index = index;
         self.update_fingerprint();
         Ok(())

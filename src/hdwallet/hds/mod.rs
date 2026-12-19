@@ -8,12 +8,14 @@ pub mod electrum;
 pub mod ihd;
 pub mod algorand;
 pub mod monero;
+pub mod slip10;
 
 pub use algorand::{decode_address, encode_address, AlgorandHd};
 pub use bip32::Bip32Hd;
 pub use cardano::CardanoHd;
 pub use electrum::{ElectrumV1Hd, ElectrumV2Hd};
 pub use monero::MoneroHd;
+pub use slip10::Slip10Hd;
 pub use ihd::{Ihd, IndexList};
 
 use crate::hdwallet::exceptions::HDError;

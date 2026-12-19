@@ -52,7 +52,7 @@ impl Optimism {
     pub const ECC: &'static str = "SLIP10Secp256k1ECC";
     pub const SUPPORT_BIP38: bool = false;
     pub const DEFAULT_HD: &'static str = "BIP44";
-    pub const DEFAULT_PATH: &'static str = "m/44'/614'/0'/0/0";
+    pub const DEFAULT_PATH: &'static str = "m/44'/60'/0'/0/0";
     pub const DEFAULT_ADDRESS: &'static str = "ETHEREUM";
     pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
     pub const MNEMONICS: &'static [&'static str] = &["BIP39"];

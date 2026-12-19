@@ -32,7 +32,7 @@ impl Mainnet {
     pub const PUBLIC_KEY_ADDRESS_PREFIX: u32 = 0x21;
     pub const SCRIPT_ADDRESS_PREFIX: u32 = 0x5c;
     pub const HRP: &'static str = "ev";
-    pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x0b, 0x0b]);
+    pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x00, 0x00]);
     pub const MESSAGE_PREFIX: &'static [u8] = b"Evrmore Signed Message:\n";
     pub const WIF_PREFIX: u8 = 0x80;
 }
