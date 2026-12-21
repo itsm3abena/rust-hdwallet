@@ -23,6 +23,7 @@ mod p2wpkh;
 mod p2wpkh_in_p2sh;
 mod p2wsh;
 mod p2wsh_in_p2sh;
+mod polkadot;
 mod ripple;
 mod solana;
 mod stellar;
@@ -62,6 +63,7 @@ pub use p2wpkh::P2WPKHAddress;
 pub use p2wpkh_in_p2sh::P2WPKHInP2SHAddress;
 pub use p2wsh::P2WSHAddress;
 pub use p2wsh_in_p2sh::P2WSHInP2SHAddress;
+pub use polkadot::PolkadotAddress;
 pub use ripple::RippleAddress;
 pub use solana::SolanaAddress;
 pub use stellar::StellarAddress;
@@ -74,7 +76,7 @@ pub use zilliqa::ZilliqaAddress;
 pub use classes::{
     ALGORAND, APTOS, AVALANCHE, BITCOIN_CASH, CARDANO, COSMOS, EOS, ERGO, ETHEREUM, FILECOIN,
     HARMONY, ICON, INJECTIVE, MONERO, MULTIVERS_X, NANO, NEAR, NEO, OKT_CHAIN, P2PKH, P2SH,
-    RIPPLE, SOLANA, STELLAR, SUI, TEZOS, TON, TRON,
+    POLKADOT, RIPPLE, SOLANA, STELLAR, SUI, TEZOS, TON, TRON,
     XIN_FIN, ZILLIQA, AlgorandAddress, AptosAddress, NanoAddress,
     NearAddress, NeoAddress,
 };

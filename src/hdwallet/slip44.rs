@@ -150,6 +150,7 @@ pub mod coin_types {
     pub const PI_NETWORK: u32 = 314_159;
     pub const PINKCOIN: u32 = 117;
     pub const PIVX: u32 = 119;
+    pub const POLKADOT: u32 = 354;
     pub const POLYGON: u32 = 60;
     pub const POSW_COIN: u32 = 47;
     pub const POTCOIN: u32 = 81;

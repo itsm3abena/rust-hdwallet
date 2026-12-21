@@ -145,6 +145,10 @@ name = "hdwallet_hdwallet_monero"
 path = "tests/hdwallet/hdwallet/monero/mod.rs"
 
 [[test]]
+name = "hdwallet_hdwallet_polkadot"
+path = "tests/hdwallet/hdwallet/test_polkadot.rs"
+
+[[test]]
 name = "hdwallet_all_cryptocurrencies"
 path = "tests/hdwallet/hdwallet/test_all_cryptocurrencies.rs"
 

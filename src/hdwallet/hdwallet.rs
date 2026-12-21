@@ -541,6 +541,7 @@ impl HDWallet {
         derivation_name: &str,
         derivation: Box<dyn IDerivation>,
     ) -> Result<(), Error> {
+        self.check_hardened_path(derivation.as_ref())?;
         self.derivation_name = Some(derivation_name.to_string());
         self.derivation = Some(derivation);
         self.apply_derivation()?;
@@ -552,6 +553,7 @@ impl HDWallet {
         derivation_name: &str,
         derivation: Box<dyn IDerivation>,
     ) -> Result<(), Error> {
+        self.check_hardened_path(derivation.as_ref())?;
         self.derivation_name = Some(derivation_name.to_string());
         self.derivation = Some(derivation);
         self.apply_derivation()?;
@@ -1157,6 +1159,21 @@ impl HDWallet {
         }
     }
 
+    /// SLIP-0010 Ed25519 only defines hardened derivation, so no other wallet could restore the
+    /// Polkadot addresses of a path with unhardened levels.
+    fn check_hardened_path(&self, derivation: &dyn IDerivation) -> Result<(), Error> {
+        let is_hardened = |index: &u32| index & 0x8000_0000 != 0;
+        if self.cryptocurrency.name == "Polkadot" && !derivation.indexes().iter().all(is_hardened) {
+            return Err(Error::new(
+                "Polkadot requires every path level to be hardened, use a Custom derivation",
+                None,
+                Some(self.cryptocurrency.default_path),
+                Some(derivation.path()),
+            ));
+        }
+        Ok(())
+    }
+
     fn apply_derivation(&mut self) -> Result<(), Error> {
         let derivation = self
             .derivation
@@ -1355,8 +1372,8 @@ pub fn default_include_for_hd(hd: &str, cryptocurrency: &CryptocurrencyDescripto
             cryptocurrency.name,
             "Algorand" | "Aptos" | "Avalanche" | "Cosmos" | "EOS" | "Ergo" | "Ethereum"
                 | "Filecoin" | "Harmony" | "Icon" | "Injective" | "MultiversX" | "Nano" | "Near"
-                | "Neo" | "OKT-Chain" | "Ripple" | "Solana" | "Stellar" | "Sui" | "Tezos"
-                | "Ton" | "Tron" | "XinFin" | "Zilliqa"
+                | "Neo" | "OKT-Chain" | "Polkadot" | "Ripple" | "Solana" | "Stellar" | "Sui"
+                | "Tezos" | "Ton" | "Tron" | "XinFin" | "Zilliqa"
         )
     {
         include = "at:path,address,public_key,private_key".to_string();

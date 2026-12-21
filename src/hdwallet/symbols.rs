@@ -151,6 +151,7 @@ pub const PHR: &str = "PHR";
 pub const PI: &str = "PI";
 pub const PINK: &str = "PINK";
 pub const PIVX: &str = "PIVX";
+pub const DOT: &str = "DOT";
 pub const MATIC: &str = "MATIC";
 pub const POSW: &str = "POSW";
 pub const POT: &str = "POT";

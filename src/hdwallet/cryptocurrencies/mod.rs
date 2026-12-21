@@ -152,6 +152,7 @@ pub mod phore;
 pub mod pinetwork;
 pub mod pinkcoin;
 pub mod pivx;
+pub mod polkadot;
 pub mod polygon;
 pub mod poswcoin;
 pub mod potcoin;
@@ -370,6 +371,7 @@ pub use phore::Phore;
 pub use pinetwork::PiNetwork;
 pub use pinkcoin::Pinkcoin;
 pub use pivx::Pivx;
+pub use polkadot::Polkadot;
 pub use polygon::Polygon;
 pub use poswcoin::PoSwCoin;
 pub use potcoin::Potcoin;
@@ -638,6 +640,7 @@ static DESCRIPTORS: &[&icryptocurrency::CryptocurrencyDescriptor] = &[
         &pinetwork::DESCRIPTOR,
         &pinkcoin::DESCRIPTOR,
         &pivx::DESCRIPTOR,
+        &polkadot::DESCRIPTOR,
         &polygon::DESCRIPTOR,
         &poswcoin::DESCRIPTOR,
         &potcoin::DESCRIPTOR,

@@ -314,6 +314,14 @@ hdwallet dump --symbol BTC --hd BIP84 --mnemonic "abandon abandon abandon abando
 hdwallet dump --symbol SOL --hd BIP44 --derivation Custom --path "m/44'/501'/0'/0'" --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 ```
 
+### Polkadot (Ed25519, custom derivation path)
+
+Polkadot only supports `--hd BIP32` with a fully hardened path, and rejects any other path. The addresses match Ed25519 wallets such as Trust Wallet, not the Sr25519 addresses of Polkadot.js.
+
+```bash
+hdwallet dump --symbol DOT --hd BIP32 --derivation Custom --path "m/44'/354'/0'/0'/0'" --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+```
+
 ### Nested SegWit (BIP49)
 
 ```bash

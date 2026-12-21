@@ -1,7 +1,7 @@
 use super::conftest::{assert_address_name, assert_simple_encode_decode, TestData};
 use rust_hdwallet::hdwallet::addresses::{
-    AlgorandAddress, AptosAddress, MultiversXAddress, NearAddress, SolanaAddress, StellarAddress,
-    SuiAddress, TezosAddress, TonAddress,
+    AlgorandAddress, AptosAddress, MultiversXAddress, NearAddress, PolkadotAddress, SolanaAddress,
+    StellarAddress, SuiAddress, TezosAddress, TonAddress,
 };
 
 const ECC: &str = "SLIP10-Ed25519";
@@ -18,6 +18,13 @@ fn test_multiversx_address() {
     let data = TestData::load();
     assert_address_name::<MultiversXAddress>(data, ECC, "MultiversX");
     assert_simple_encode_decode::<MultiversXAddress>(data, ECC, "MultiversX", "public-key");
+}
+
+#[test]
+fn test_polkadot_address() {
+    let data = TestData::load();
+    assert_address_name::<PolkadotAddress>(data, ECC, "Polkadot");
+    assert_simple_encode_decode::<PolkadotAddress>(data, ECC, "Polkadot", "public-key");
 }
 
 #[test]

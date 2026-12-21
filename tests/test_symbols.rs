@@ -154,6 +154,7 @@ fn test_symbols() {
     assert_eq!(PI, "PI");
     assert_eq!(PINK, "PINK");
     assert_eq!(PIVX, "PIVX");
+    assert_eq!(DOT, "DOT");
     assert_eq!(MATIC, "MATIC");
     assert_eq!(POSW, "POSW");
     assert_eq!(POT, "POT");

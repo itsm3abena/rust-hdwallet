@@ -24,6 +24,7 @@ pub use super::p2wpkh::P2WPKHAddress;
 pub use super::p2wpkh_in_p2sh::P2WPKHInP2SHAddress;
 pub use super::p2wsh::P2WSHAddress;
 pub use super::p2wsh_in_p2sh::P2WSHInP2SHAddress;
+pub use super::polkadot::PolkadotAddress;
 pub use super::ripple::RippleAddress;
 pub use super::solana::SolanaAddress;
 pub use super::stellar::StellarAddress;
@@ -62,6 +63,7 @@ pub static P2WPKH: P2WPKHAddress = P2WPKHAddress;
 pub static P2WPKH_IN_P2SH: P2WPKHInP2SHAddress = P2WPKHInP2SHAddress;
 pub static P2WSH: P2WSHAddress = P2WSHAddress;
 pub static P2WSH_IN_P2SH: P2WSHInP2SHAddress = P2WSHInP2SHAddress;
+pub static POLKADOT: PolkadotAddress = PolkadotAddress;
 pub static RIPPLE: RippleAddress = RippleAddress;
 pub static SOLANA: SolanaAddress = SolanaAddress;
 pub static STELLAR: StellarAddress = StellarAddress;
@@ -99,6 +101,7 @@ pub static CLASS_ORDER: &[&dyn IAddress] = &[
     &P2WPKH_IN_P2SH as &dyn IAddress,
     &P2WSH as &dyn IAddress,
     &P2WSH_IN_P2SH as &dyn IAddress,
+    &POLKADOT as &dyn IAddress,
     &RIPPLE as &dyn IAddress,
     &SOLANA as &dyn IAddress,
     &STELLAR as &dyn IAddress,
