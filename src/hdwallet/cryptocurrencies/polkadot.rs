@@ -59,10 +59,12 @@ impl Polkadot {
     pub const DEFAULT_ADDRESS: &'static str = "POLKADOT";
     pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
     pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39"];
-    /// SLIP-0010 Ed25519 only defines hardened derivation, and the change and address levels of
-    /// the BIP44 HD are never hardened, so it would derive addresses no other wallet can restore.
-    pub const HDS: &'static [&'static str] = &["BIP32"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "Substrate"];
+    /// BIP32 gives the SLIP-0010 Ed25519 keys of Trust Wallet and Ledger, Substrate the Sr25519
+    /// keys of Polkadot.js, Talisman, SubWallet and `subkey`. SLIP-0010 Ed25519 only defines
+    /// hardened derivation, and the change and address levels of the BIP44 HD are never hardened,
+    /// so it would derive addresses no other wallet can restore.
+    pub const HDS: &'static [&'static str] = &["BIP32", "Substrate"];
     pub const ADDRESSES: &'static [&'static str] = &["POLKADOT"];
     pub const SEMANTICS: &'static [&'static str] = &["p2pkh"];
     pub const DEFAULT_SEMANTIC: Option<&'static str> = Some("p2pkh");

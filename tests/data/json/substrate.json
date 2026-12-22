@@ -1,0 +1,135 @@
+{
+    "source": "py-sr25519-bindings 0.2 with scalecodec junction encoding; the dev phrase vectors //Alice and /Alice are the published sp-core sr25519 test vectors",
+    "wallets": [
+        {
+            "phrase": "bottom drive obey lake curtain smoke basket hold race lonely fit walk",
+            "path": "",
+            "password": "",
+            "prefix": 42,
+            "seed": "fac7959dbfe72f052e5a0c3c8d6530f202b02fd8f9f5ca3580ec8deb7797479e0b9f67282f42d1214e457243b9eb38a0a5ed13de66c01cfb213a6fe73cedef5a",
+            "secret_key": "05d65584630d16cd4af6d0bec10f34bb504a5dcb62dba2122d49f5a663763d0afd190cce74df356432b410bd64682309d6dedb27c76845daf388557cbac3ca34",
+            "public_key": "46ebddef8cd9bb167dc30878d7113b7e168e6f0646beffd77d69d39bad76b47a",
+            "address": "5DfhGyQdFobKM8NsWvEeAKk5EQQgYe9AydgJ7rMB6E1EqRzV"
+        },
+        {
+            "phrase": "bottom drive obey lake curtain smoke basket hold race lonely fit walk",
+            "path": "//Alice",
+            "password": "",
+            "prefix": 42,
+            "seed": "fac7959dbfe72f052e5a0c3c8d6530f202b02fd8f9f5ca3580ec8deb7797479e0b9f67282f42d1214e457243b9eb38a0a5ed13de66c01cfb213a6fe73cedef5a",
+            "secret_key": "33a6f3093f158a7109f679410bef1a0c54168145e0cecb4df006c1c2fffb1f09925a225d97aa00682d6a59b95b18780c10d7032336e88f3442b42361f4a66011",
+            "public_key": "d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d",
+            "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+        },
+        {
+            "phrase": "bottom drive obey lake curtain smoke basket hold race lonely fit walk",
+            "path": "/Alice",
+            "password": "",
+            "prefix": 42,
+            "seed": "fac7959dbfe72f052e5a0c3c8d6530f202b02fd8f9f5ca3580ec8deb7797479e0b9f67282f42d1214e457243b9eb38a0a5ed13de66c01cfb213a6fe73cedef5a",
+            "secret_key": "2ddb699b314aa48399c00fd5e1b3a7810ca0e52585a88de96275fe708bd24c06a326e0f59e41f5868f3393d1b846cad3573c656e75d20ab028c6b591b363145f",
+            "public_key": "d6c71059dbbe9ad2b0ed3f289738b800836eb425544ce694825285b958ca755e",
+            "address": "5GvKEoc787uDV8etY1AM8vF385edu2iyqD1WfCjDugzLUiAL"
+        },
+        {
+            "phrase": "bottom drive obey lake curtain smoke basket hold race lonely fit walk",
+            "path": "//Alice",
+            "password": "password",
+            "prefix": 42,
+            "seed": "7093ab08d7abbb67ff41479a98ef998e4be773901f13668a012f51d207577a88fc678b0f8cd339c84166416e460fd09c177bb2faf23788fe371c38e0446f1cc8",
+            "secret_key": "0d033200dff4ae9ee714a3cc63ae50c003df4dc1b1a9d78c775f3d8d2e51700d69109cbbc7d3ef8ea110e2159eb028c60a7dc4bd1acb63c37028210704f24af8",
+            "public_key": "32fc18294f88e02ec071e59bb3996aa21f4519d92593dc6e01fda2921d459b23",
+            "address": "5DDZ925gBq5PjNFM8yKTKWVoq1mf9veLGFHvpC6sHWXk6Wpe"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "2ec306fc1c5bc2f0e3a2c7a6ec6014ca4a0823a7d7d42ad5e9d7f376a1c36c0d14a2ddb1ef1df4adba49f3a4d8c0f6205117907265f09a53ccf07a4e8616dfd8",
+            "public_key": "66933bd1f37070ef87bd1198af3dacceb095237f803f3d32b173e6b425ed7972",
+            "address": "13KVd4f2a4S5pLp4gTTFezyXdPWx27vQ9vS6xBXJ9yWVd7xo"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//polkadot",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "dfb77f0e34ced0b747f30641b8cb98198fb56b4869e09aa0dc06c0cb8970f3082bf3a389a52120b68d1674c67c5bc1c3802fc7264df155ba2da36b01ed86f570",
+            "public_key": "1254bc913cfc8d181e2d80641c4206144c06f813f26ca5bc13ca57f9a0a49470",
+            "address": "1R32yD5X8qHzvAP6x2NGV2HwrZGMpFHhwqEHvxmBLzkx8r1"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//0",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "8491e5398431cfa719c13edfd90053ca69eaad2b03e2a79cf0b7edefff16bf0f7ce29f7eb4d9309652f2118481a2c1d9909a6f267baf7152ea4f2d2de4a1bdc4",
+            "public_key": "5244eb2b8a9f975c603485c5a76eeec41fdad88aa6ef204b7c56691940ad1671",
+            "address": "12rsQBSiizNCu3dZDshfkVwB34XDwiqyVQJP6URvGo31YGdp"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "/0",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "7ff11b8116db778978d26ca30391ffe35b34f203a61da9f6e6e73a3a59bc4e049cb8239df75f9dab2b959c71385e1078d738f90b872c8dc8b72d40d08936f283",
+            "public_key": "0c4f096369eaeea12066045a810c9e5ea73b81d420c1b606324050ec477ab676",
+            "address": "1H946gSKhhSKfnXR8ekj9EDH4DCzfSB8zAVfG3GtfauiuaQ"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//polkadot//0/1",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "3fca26237a605043530815230c45c383576fb698cad1aafb1d908d320c95e60f851bf88a385d19e256b5747d904ec44f13163fdab3313fdfcbcfa3327616e9c9",
+            "public_key": "245211db8e3bb1ec0ae73433a6518e8b3dfaa87fc526c70cf42d55100f79f70d",
+            "address": "1pd71iCMEzYWRPwz2fz6zstZoF5agMG9hmn12XRmM1etU2c"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//Alice/soft//hard",
+            "password": "",
+            "prefix": 2,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "0514f222029e772cb62e56ac188b6b896b4d704fed7863e0256c6cd72d7a180a7eb86283c6837af12456b19dcb0fcbdf0d599cd8ae3307d2a99ac6db890bb0fb",
+            "public_key": "68071bd7b0388480179da4116fb6113786fe0ddfd089e19021b1d4e2cb94d135",
+            "address": "EvicJjjbsw2Y8YmPBLn5o3pYC75k7mpE3PL4wHQiWNCLF2q"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "66fb4882ac90f681c0c944bfb19476686b81b84826799f4a344f2d234af68508f5f36c2ee2afeaee2e94f6b4d04f5465427637ed34f9354fe30b16e4c1ab9e4b",
+            "public_key": "d0916aa196c0ba2b9439533980246f01b4e9c7f9c19776ce3dae3e46c0481d18",
+            "address": "15iUA9g1QS42ZMHw6jtoYRMDLKbtiPXuAXVkZWLZCWS2oZ6p"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//18446744073709551615",
+            "password": "",
+            "prefix": 0,
+            "seed": "4ed8d4b17698ddeaa1f1559f152f87b5d472f725ca86d341bd0276f1b61197e21dd5a391f9f5ed7340ff4d4513aab9cce44f9497a5e7ed85fd818876b6eb402e",
+            "secret_key": "7ec90b8861ae04884a74888e0cc33693a7db32d63c700cc3d83392bc9dded00998a4c06be2a33b2bda9828b50c88672889d280d60dfea6db255a0e69f5999c7c",
+            "public_key": "bae807e0a062fe7c4f503530fe1f3547b68114d27475206429d86af5ee87970e",
+            "address": "15E4qNtGe5Jen8Co3BgYZF8qKduxLy5z9VhvJ9ckEC1whr9r"
+        },
+        {
+            "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+            "path": "//polkadot",
+            "password": "TREZOR",
+            "prefix": 0,
+            "seed": "b43c67f1b354a8c17e73d8b483f349f3a3549a4ee730ef08fbbd577d4decf06438b306ff1196096a03f77e2efe70302078841a3b100ef27805b1728d52a7b4e9",
+            "secret_key": "2f6ecda2f698acb675da87dd5031cb270dec33b47ecb49c2cbc40d36f080e40d0642475a6362f9f414df898775c081db498480d49d42dea9d6a5f77948a194a1",
+            "public_key": "7ac10711aab98cceb8dd54adac6a6542cb1fdc300b72dcf16ee9df4bdb8ecf26",
+            "address": "13mxBczRqgYp9GZkhmxj8vbPtcTX6987822iXWSfTWfFXyrA"
+        }
+    ]
+}

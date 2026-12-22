@@ -9,6 +9,7 @@ pub mod ihd;
 pub mod algorand;
 pub mod monero;
 pub mod slip10;
+pub mod substrate;
 
 pub use algorand::{decode_address, encode_address, AlgorandHd};
 pub use bip32::Bip32Hd;
@@ -16,6 +17,7 @@ pub use cardano::CardanoHd;
 pub use electrum::{ElectrumV1Hd, ElectrumV2Hd};
 pub use monero::MoneroHd;
 pub use slip10::Slip10Hd;
+pub use substrate::SubstrateHd;
 pub use ihd::{Ihd, IndexList};
 
 use crate::hdwallet::exceptions::HDError;
@@ -33,6 +35,7 @@ pub enum HdClass {
     ElectrumV1,
     ElectrumV2,
     Monero,
+    Substrate,
 }
 
 impl HdClass {
@@ -48,6 +51,7 @@ impl HdClass {
         HdClass::ElectrumV1,
         HdClass::ElectrumV2,
         HdClass::Monero,
+        HdClass::Substrate,
     ];
 
     #[must_use]
@@ -64,6 +68,7 @@ impl HdClass {
             HdClass::ElectrumV1 => "Electrum-V1",
             HdClass::ElectrumV2 => "Electrum-V2",
             HdClass::Monero => "Monero",
+            HdClass::Substrate => "Substrate",
         }
     }
 
@@ -141,6 +146,7 @@ mod tests {
                 "Electrum-V1",
                 "Electrum-V2",
                 "Monero",
+                "Substrate",
             ]
         );
     }

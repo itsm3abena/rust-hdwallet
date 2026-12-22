@@ -8,6 +8,7 @@ mod electrum;
 mod hdw;
 mod iderivation;
 mod monero;
+mod substrate;
 
 pub use bip44::{Bip44Derivation, Changes as CHANGES};
 pub use bip49::Bip49Derivation;
@@ -22,6 +23,7 @@ pub use iderivation::{
     DerivationData, DerivationStep, IDerivation, IndexInput, NormalizedIndex,
 };
 pub use monero::MoneroDerivation;
+pub use substrate::SubstrateDerivation;
 
 use std::fmt;
 
@@ -38,6 +40,7 @@ pub enum DerivationKind {
     Electrum,
     Monero,
     Hdw,
+    Substrate,
 }
 
 impl DerivationKind {
@@ -51,6 +54,7 @@ impl DerivationKind {
         DerivationKind::Electrum,
         DerivationKind::Monero,
         DerivationKind::Hdw,
+        DerivationKind::Substrate,
     ];
 
     pub fn name(self) -> &'static str {
@@ -64,6 +68,7 @@ impl DerivationKind {
             Self::Electrum => ElectrumDerivation::name(),
             Self::Monero => MoneroDerivation::name(),
             Self::Hdw => HdwDerivation::name(),
+            Self::Substrate => SubstrateDerivation::name(),
         }
     }
 

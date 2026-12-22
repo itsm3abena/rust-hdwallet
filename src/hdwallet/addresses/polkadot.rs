@@ -4,6 +4,7 @@ use crate::hdwallet::eccs::{
     validate_and_get_public_key, IPublicKey, PublicKeyInput, Slip10Ed25519PublicKeyStd,
 };
 use crate::hdwallet::exceptions::PublicKeyError;
+use crate::hdwallet::hds::substrate::{SubstrateHd, ECC_NAME as SR25519, PUBLIC_KEY_LENGTH};
 use crate::hdwallet::libs::base58;
 
 use super::iaddress::{
@@ -12,12 +13,45 @@ use super::iaddress::{
 };
 
 /// SS58 address of an Ed25519 account. The `public_key_address_prefix` is the SS58 address format
-/// (network identifier), `0` for Polkadot, `2` for Kusama and `42` for generic Substrate.
+/// (network identifier), `0` for Polkadot, `2` for Kusama and `42` for generic Substrate. Sr25519
+/// accounts, from the Substrate HD, use [`PolkadotAddress::encode_sr25519`] and
+/// [`PolkadotAddress::decode_sr25519`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct PolkadotAddress;
 
 impl PolkadotAddress {
     pub const REGISTRY_NAME: &'static str = "Polkadot";
+
+    /// Encodes a 32-byte Sr25519 public key, from bytes or hex, with an optional `0x` prefix.
+    pub fn encode_sr25519(
+        public_key: EncodePublicKey<'_>,
+        public_key_address_prefix: Option<u32>,
+    ) -> AddressEncodeResult {
+        let bytes = match public_key {
+            EncodePublicKey::Bytes(bytes) => bytes.to_vec(),
+            EncodePublicKey::Str(text) => hex::decode(text.trim().trim_start_matches("0x"))
+                .map_err(|e| AddressSchemeError::Msg(format!("Invalid public key hex: {e}")))?,
+        };
+        if bytes.len() != PUBLIC_KEY_LENGTH || !SubstrateHd::is_valid_public_key(&bytes) {
+            return Err(AddressSchemeError::Msg(format!(
+                "Invalid {SR25519} public key {}",
+                hex::encode(&bytes)
+            )));
+        }
+        Self::encode_payload(&bytes, public_key_address_prefix)
+    }
+
+    /// Decodes the Sr25519 public key of an address, as hex.
+    pub fn decode_sr25519(address: &str, public_key_address_prefix: Option<u32>) -> AddressDecodeResult {
+        let public_key = Self::decode_payload(address, public_key_address_prefix)?;
+        if !SubstrateHd::is_valid_public_key(&public_key) {
+            return Err(AddressSchemeError::Msg(format!(
+                "Invalid {SR25519} public key {}",
+                hex::encode(&public_key)
+            )));
+        }
+        Ok(hex::encode(public_key))
+    }
 
     /// SS58 checksum of the address format and public key bytes.
     fn compute_checksum(data: &[u8]) -> Vec<u8> {
@@ -41,40 +75,23 @@ impl PolkadotAddress {
             ]),
         }
     }
-}
 
-impl IAddress for PolkadotAddress {
-    fn name(&self) -> &'static str {
-        Self::REGISTRY_NAME
-    }
-
-    fn encode(
-        &self,
-        public_key: EncodePublicKey<'_>,
-        kwargs: &EncodeKwargs<'_>,
-    ) -> AddressEncodeResult {
-        let input = match public_key {
-            EncodePublicKey::Bytes(b) => PublicKeyInput::Bytes(b),
-            EncodePublicKey::Str(s) => PublicKeyInput::Hex(s),
-        };
-        let pk = validate_and_get_public_key::<Slip10Ed25519PublicKeyStd>(input).map_err(
-            |e: PublicKeyError| AddressSchemeError::Msg(e.to_string()),
-        )?;
-
-        let mut data = Self::encode_prefix(kwargs.public_key_address_prefix)?;
-        data.extend_from_slice(&pk.raw_compressed()[1..]);
+    /// SS58 address of a 32-byte public key: format, key and checksum, in Base58.
+    fn encode_payload(public_key: &[u8], prefix: Option<u32>) -> AddressEncodeResult {
+        let mut data = Self::encode_prefix(prefix)?;
+        data.extend_from_slice(public_key);
         let checksum = Self::compute_checksum(&data);
         data.extend_from_slice(&checksum);
         Ok(base58::encode(&data, None))
     }
 
-    fn decode(&self, address: &str, kwargs: &DecodeKwargs) -> AddressDecodeResult {
-        let prefix = Self::encode_prefix(kwargs.public_key_address_prefix)?;
+    /// The 32-byte public key of an SS58 address, after checking its length, checksum and format.
+    fn decode_payload(address: &str, prefix: Option<u32>) -> Result<Vec<u8>, AddressSchemeError> {
+        let prefix = Self::encode_prefix(prefix)?;
         let decoded = base58::decode(address.as_bytes(), None)
             .map_err(|e| AddressSchemeError::Msg(e.to_string()))?;
 
-        let expected_length = prefix.len() + Slip10Ed25519PublicKeyStd::compressed_len() - 1
-            + Polkadot::CHECKSUM_LENGTH;
+        let expected_length = prefix.len() + PUBLIC_KEY_LENGTH + Polkadot::CHECKSUM_LENGTH;
         if decoded.len() != expected_length {
             return Err(AddressSchemeError::Msg(format!(
                 "Invalid length (expected: {expected_length}, got: {})",
@@ -100,15 +117,39 @@ impl IAddress for PolkadotAddress {
                 hex::encode(prefix_got)
             )));
         }
+        Ok(public_key.to_vec())
+    }
+}
 
-        if !Slip10Ed25519PublicKeyStd::is_valid_bytes(public_key) {
+impl IAddress for PolkadotAddress {
+    fn name(&self) -> &'static str {
+        Self::REGISTRY_NAME
+    }
+
+    fn encode(
+        &self,
+        public_key: EncodePublicKey<'_>,
+        kwargs: &EncodeKwargs<'_>,
+    ) -> AddressEncodeResult {
+        let input = match public_key {
+            EncodePublicKey::Bytes(b) => PublicKeyInput::Bytes(b),
+            EncodePublicKey::Str(s) => PublicKeyInput::Hex(s),
+        };
+        let pk = validate_and_get_public_key::<Slip10Ed25519PublicKeyStd>(input).map_err(
+            |e: PublicKeyError| AddressSchemeError::Msg(e.to_string()),
+        )?;
+        Self::encode_payload(&pk.raw_compressed()[1..], kwargs.public_key_address_prefix)
+    }
+
+    fn decode(&self, address: &str, kwargs: &DecodeKwargs) -> AddressDecodeResult {
+        let public_key = Self::decode_payload(address, kwargs.public_key_address_prefix)?;
+        if !Slip10Ed25519PublicKeyStd::is_valid_bytes(&public_key) {
             return Err(AddressSchemeError::Msg(format!(
                 "Invalid {} public key {}",
                 Slip10Ed25519PublicKeyStd::ecc_name(),
-                hex::encode(public_key)
+                hex::encode(&public_key)
             )));
         }
-
         Ok(hex::encode(public_key))
     }
 }

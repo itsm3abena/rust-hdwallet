@@ -36,6 +36,15 @@ impl DerivationData {
         })
     }
 
+    /// A path in a scheme other than BIP32, such as Substrate junctions, kept as given.
+    pub(crate) fn from_raw_path(path: &str) -> Self {
+        Self {
+            path: path.to_string(),
+            indexes: Vec::new(),
+            derivations: Vec::new(),
+        }
+    }
+
     pub fn path(&self) -> &str {
         &self.path
     }

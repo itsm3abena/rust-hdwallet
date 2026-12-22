@@ -149,6 +149,10 @@ name = "hdwallet_hdwallet_polkadot"
 path = "tests/hdwallet/hdwallet/test_polkadot.rs"
 
 [[test]]
+name = "hdwallet_hdwallet_substrate"
+path = "tests/hdwallet/hdwallet/test_substrate.rs"
+
+[[test]]
 name = "hdwallet_all_cryptocurrencies"
 path = "tests/hdwallet/hdwallet/test_all_cryptocurrencies.rs"
 
@@ -186,4 +190,5 @@ data-encoding = "2.6"
 chacha20poly1305 = "0.10"
 bip38 = "1.1"
 curve25519-dalek = { version = "4.1", default-features = false }
+schnorrkel = { version = "0.11", default-features = false, features = ["std"] }
 p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }

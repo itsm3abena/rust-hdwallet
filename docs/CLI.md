@@ -322,6 +322,16 @@ Polkadot only supports `--hd BIP32` with a fully hardened path, and rejects any 
 hdwallet dump --symbol DOT --hd BIP32 --derivation Custom --path "m/44'/354'/0'/0'/0'" --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 ```
 
+### Polkadot (Sr25519, Polkadot.js and `subkey`)
+
+`--hd Substrate` gives the Sr25519 accounts of Polkadot.js, Talisman, SubWallet and `subkey`. The path is made of `//hard` and `/soft` junctions; leave it out for the root account, which Polkadot.js creates by default. The passphrase is the `///password` of a Substrate secret URI.
+
+```bash
+hdwallet dump --symbol DOT --hd Substrate --derivation Substrate --path "//polkadot//0" --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+```
+
+`--private-key` takes a 32-byte raw seed (the `0x` secret seed of Polkadot.js and `subkey`) or a 64-byte Schnorrkel secret key, and `--public-key` gives a watch-only account that only follows soft junctions.
+
 ### Nested SegWit (BIP49)
 
 ```bash

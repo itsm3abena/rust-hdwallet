@@ -4,14 +4,14 @@ use bitcoin::Network;
 use serde_json::{json, Map, Value};
 
 use crate::hdwallet::addresses::iaddress::{EncodeKwargs, EncodePublicKey};
-use crate::hdwallet::addresses::Addresses;
+use crate::hdwallet::addresses::{Addresses, PolkadotAddress};
 use crate::hdwallet::consts::PublicKeyTypes;
 use crate::hdwallet::cryptocurrencies::icryptocurrency::CryptocurrencyDescriptor;
 use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, resolve_network};
 use crate::hdwallet::derivations::{
     Bip44Derivation, Bip49Derivation, Bip84Derivation, Bip86Derivation, Cip1852Derivation,
     ChangeInput, ChangeValue, CustomDerivation, Derivations, EccInput, ElectrumDerivation,
-    HdwDerivation, IDerivation, IndexInput, MoneroDerivation, RoleInput,
+    HdwDerivation, IDerivation, IndexInput, MoneroDerivation, RoleInput, SubstrateDerivation,
 };
 use crate::hdwallet::entropies::{ElectrumV2Entropy, Entropies, IEntropy};
 use crate::hdwallet::exceptions::Error;
@@ -22,6 +22,7 @@ use crate::hdwallet::hds::electrum::{ElectrumV1Hd, ElectrumV2Hd};
 use crate::hdwallet::hds::ihd::Ihd;
 use crate::hdwallet::hds::monero::MoneroHd;
 use crate::hdwallet::hds::slip10::Slip10Hd;
+use crate::hdwallet::hds::substrate::{SubstrateHd, ECC_NAME as SR25519};
 use crate::hdwallet::hds::Hds;
 use crate::hdwallet::mnemonics::{
     AlgorandMnemonic, BIP39Mnemonic, ElectrumV1Mnemonic, ElectrumV2Mnemonic, IMnemonic,
@@ -69,6 +70,8 @@ enum HdBackend {
     Cardano(CardanoHd),
     Algorand(AlgorandHd),
     Monero(MoneroHd),
+    /// Sr25519 keys with Substrate junction derivation.
+    Substrate(SubstrateHd),
 }
 
 pub struct HDWalletConfig {
@@ -276,7 +279,7 @@ impl HDWallet {
 
         let seed_client = match self.hd.as_str() {
             "Cardano" => "Cardano",
-            "Electrum-V1" | "Electrum-V2" => self.hd.as_str(),
+            "Electrum-V1" | "Electrum-V2" | "Substrate" => self.hd.as_str(),
             _ => client,
         };
         let seed_hex = Seeds::seed_from_mnemonic(
@@ -312,7 +315,7 @@ impl HDWallet {
         encoded: bool,
         strict: bool,
     ) -> Result<(), Error> {
-        if matches!(self.hd.as_str(), "Electrum-V1" | "Monero") {
+        if matches!(self.hd.as_str(), "Electrum-V1" | "Monero" | "Substrate") {
             return Err(Error::new(
                 &format!("Conversion from xprivate key is not implemented for the {} HD type", self.hd),
                 None,
@@ -351,7 +354,7 @@ impl HDWallet {
         encoded: bool,
         strict: bool,
     ) -> Result<(), Error> {
-        if matches!(self.hd.as_str(), "Electrum-V1" | "Monero") {
+        if matches!(self.hd.as_str(), "Electrum-V1" | "Monero" | "Substrate") {
             return Err(Error::new(
                 &format!("Conversion from xpublic key is not implemented for the {} HD type", self.hd),
                 None,
@@ -428,6 +431,12 @@ impl HDWallet {
                 self.backend = Some(HdBackend::Algorand(hd));
                 Ok(())
             }
+            "Substrate" => {
+                self.backend = Some(HdBackend::Substrate(SubstrateHd::from_private_key_hex(
+                    private_key,
+                )?));
+                Ok(())
+            }
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
                 let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_private_key(private_key)?;
@@ -479,6 +488,12 @@ impl HDWallet {
                 self.configure_cardano_hd(&mut hd)?;
                 hd.from_public_key_hex(public_key)?;
                 self.backend = Some(HdBackend::Cardano(hd));
+                Ok(())
+            }
+            "Substrate" => {
+                self.backend = Some(HdBackend::Substrate(SubstrateHd::from_public_key_hex(
+                    public_key,
+                )?));
                 Ok(())
             }
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
@@ -541,7 +556,7 @@ impl HDWallet {
         derivation_name: &str,
         derivation: Box<dyn IDerivation>,
     ) -> Result<(), Error> {
-        self.check_hardened_path(derivation.as_ref())?;
+        self.check_derivation(derivation_name, derivation.as_ref())?;
         self.derivation_name = Some(derivation_name.to_string());
         self.derivation = Some(derivation);
         self.apply_derivation()?;
@@ -553,7 +568,7 @@ impl HDWallet {
         derivation_name: &str,
         derivation: Box<dyn IDerivation>,
     ) -> Result<(), Error> {
-        self.check_hardened_path(derivation.as_ref())?;
+        self.check_derivation(derivation_name, derivation.as_ref())?;
         self.derivation_name = Some(derivation_name.to_string());
         self.derivation = Some(derivation);
         self.apply_derivation()?;
@@ -612,7 +627,11 @@ impl HDWallet {
                 json!(null)
             },
             "seed": self.seed_hex,
-            "ecc": display_ecc_name(self.cryptocurrency.ecc),
+            "ecc": if self.hd == "Substrate" {
+                SR25519.to_string()
+            } else {
+                display_ecc_name(self.cryptocurrency.ecc)
+            },
             "hd": self.hd,
         });
 
@@ -732,6 +751,11 @@ impl HDWallet {
                         "root_public_key".to_string(),
                         json!(hd.root_public_key()),
                     );
+                }
+                Some(HdBackend::Substrate(hd)) => {
+                    map.insert("root_mini_secret".to_string(), json!(hd.root_mini_secret()));
+                    map.insert("root_private_key".to_string(), json!(hd.root_private_key()));
+                    map.insert("root_public_key".to_string(), json!(hd.root_public_key()));
                 }
                 Some(HdBackend::Monero(hd)) => {
                     map.insert("private_key".to_string(), json!(hd.private_key()));
@@ -885,6 +909,23 @@ impl HDWallet {
                     "parent_fingerprint": hd.parent_fingerprint(),
                     "address": address,
                 }))
+            }
+            HdBackend::Substrate(hd) => {
+                let public_key = hd.public_key();
+                let mut dump = Map::new();
+                dump.insert("at".to_string(), json!(at));
+                dump.insert("mini_secret".to_string(), json!(hd.mini_secret()));
+                dump.insert("private_key".to_string(), json!(hd.private_key()));
+                let address = PolkadotAddress::encode_sr25519(
+                    EncodePublicKey::Str(&public_key),
+                    self.network.public_key_address_prefix,
+                )
+                .map_err(|error| {
+                    Error::new("Address encoding failed", Some(&error.to_string()), None, None)
+                })?;
+                dump.insert("public_key".to_string(), json!(public_key));
+                dump.insert("address".to_string(), json!(address));
+                Ok(Value::Object(dump))
             }
             HdBackend::Monero(hd) => Ok(json!({
                 "at": at,
@@ -1150,6 +1191,7 @@ impl HDWallet {
                 let hd = AlgorandHd::from_seed_bytes(seed_bytes)?;
                 Ok(HdBackend::Algorand(hd))
             }
+            "Substrate" => Ok(HdBackend::Substrate(SubstrateHd::from_seed_bytes(seed_bytes)?)),
             other => Err(Error::new(
                 &format!("Dump from seed is not implemented yet for {other} HD"),
                 None,
@@ -1159,11 +1201,24 @@ impl HDWallet {
         }
     }
 
-    /// SLIP-0010 Ed25519 only defines hardened derivation, so no other wallet could restore the
-    /// Polkadot addresses of a path with unhardened levels.
-    fn check_hardened_path(&self, derivation: &dyn IDerivation) -> Result<(), Error> {
+    /// The Substrate HD only takes Substrate junction paths, and those mean nothing to the other
+    /// HDs. SLIP-0010 Ed25519 only defines hardened derivation, so no other wallet could restore
+    /// the Polkadot addresses of a path with unhardened levels.
+    fn check_derivation(&self, derivation_name: &str, derivation: &dyn IDerivation) -> Result<(), Error> {
+        let is_substrate = derivation_name == SubstrateDerivation::name();
+        if (self.hd == "Substrate") != is_substrate {
+            return Err(Error::new(
+                &format!("The {} derivation does not apply to the {} HD", derivation_name, self.hd),
+                None,
+                Some(if is_substrate { "Substrate HD" } else { "Substrate derivation" }),
+                Some(derivation_name),
+            ));
+        }
         let is_hardened = |index: &u32| index & 0x8000_0000 != 0;
-        if self.cryptocurrency.name == "Polkadot" && !derivation.indexes().iter().all(is_hardened) {
+        if self.cryptocurrency.name == "Polkadot"
+            && !is_substrate
+            && !derivation.indexes().iter().all(is_hardened)
+        {
             return Err(Error::new(
                 "Polkadot requires every path level to be hardened, use a Custom derivation",
                 None,
@@ -1201,6 +1256,9 @@ impl HDWallet {
                 let minor = derivation.minor().unwrap_or(1);
                 let major = derivation.major().unwrap_or(0);
                 hd.set_derivation_indices(minor, major);
+            }
+            Some(HdBackend::Substrate(hd)) => {
+                hd.derive_path(derivation.path())?;
             }
             None => {
                 return Err(Error::new(
@@ -1318,6 +1376,9 @@ pub fn build_derivation(
             )
             .map_err(map_derivation_error)?,
         )),
+        "Substrate" => Ok(Box::new(
+            SubstrateDerivation::new(path).map_err(map_derivation_error)?,
+        )),
         "Monero" => Ok(Box::new(
             MoneroDerivation::new(Some(minor_input), Some(major_input))
                 .map_err(map_derivation_error)?,
@@ -1351,6 +1412,7 @@ pub fn default_include_for_hd(hd: &str, cryptocurrency: &CryptocurrencyDescripto
             "at:change,at:address,address,public_key,wif".to_string()
         }
         "Monero" => "at:minor,at:major,sub_address".to_string(),
+        "Substrate" => "at:path,address,public_key,private_key".to_string(),
         _ => "at:path,address,public_key,wif".to_string(),
     };
 
@@ -1442,6 +1504,9 @@ fn derivation_at(derivation_name: &str, derivation: &dyn IDerivation) -> Value {
                 ChangeValue::Index(index) => json!(index),
             }),
             "address": derivation.address(),
+        }),
+        "Substrate" => json!({
+            "path": derivation.path(),
         }),
         "Monero" => json!({
             "minor": derivation.minor(),
