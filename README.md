@@ -151,6 +151,17 @@ hdwallet dumps \
   --path "m/44'/60'/0'/0/0-5"
 ```
 
+Dump a Polkadot account (Sr25519, the same addresses as Polkadot.js):
+
+```bash
+hdwallet dump \
+  --symbol DOT \
+  --hd Substrate \
+  --derivation Substrate \
+  --path "//polkadot//0" \
+  --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+```
+
 Run `hdwallet --help` or `hdwallet dump --help` for the full option list.
 
 ## Development
