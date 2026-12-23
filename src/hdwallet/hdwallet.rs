@@ -945,7 +945,7 @@ impl HDWallet {
             Error::new("Public key is not available for address encoding", None, None, None)
         })?;
         let has_one_address = self.cryptocurrency.addresses.len() <= 1
-            && !matches!(self.cryptocurrency.name, "Tezos" | "Ton");
+            && !matches!(self.cryptocurrency.name, "Internet-Computer" | "Tezos" | "Ton");
         if has_one_address {
             let address =
                 self.encode_address(self.cryptocurrency.default_address, public_key, |_| ())?;
@@ -993,6 +993,15 @@ impl HDWallet {
                             json!(address),
                         );
                     }
+                }
+            }
+            "Internet-Computer" => {
+                for (_, address_type) in self.cryptocurrency.address_types.unwrap_or(&[]) {
+                    let address =
+                        self.encode_address("Internet-Computer", public_key, |kwargs| {
+                            kwargs.address_type = Some(address_type);
+                        })?;
+                    addresses.insert((*address_type).to_string(), json!(address));
                 }
             }
             "Tezos" => {
@@ -1094,7 +1103,7 @@ impl HDWallet {
         let scheme = Addresses::address(address_name)
             .map_err(|error| Error::new(&error.to_string(), None, None, None))?;
         let mut kwargs = self.base_encode_kwargs(Some(scheme.name()));
-        if matches!(scheme.name(), "Ergo" | "Filecoin" | "Stellar") {
+        if matches!(scheme.name(), "Ergo" | "Filecoin" | "Internet-Computer" | "Stellar") {
             kwargs.address_type = self.requested_address_type()?;
         }
         adjust(&mut kwargs);
@@ -1425,6 +1434,8 @@ pub fn default_include_for_hd(hd: &str, cryptocurrency: &CryptocurrencyDescripto
         include = "at:path,addresses:p-chain,public_key,wif".to_string();
     } else if cryptocurrency.name == "Binance" {
         include = "at:path,addresses:chain,public_key,wif".to_string();
+    } else if cryptocurrency.name == "Internet-Computer" {
+        include = "at:path,addresses:account-id,public_key,wif".to_string();
     } else if cryptocurrency.name == "Tezos" {
         include = "at:path,addresses:tz1,public_key,private_key".to_string();
     } else if cryptocurrency.name == "Ton" {

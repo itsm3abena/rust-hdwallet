@@ -99,6 +99,7 @@ pub mod icon;
 pub mod icryptocurrency;
 pub mod injective;
 pub mod insanecoin;
+pub mod internet_computer;
 pub mod internet_of_people;
 pub mod irisnet;
 pub mod ixcoin;
@@ -313,6 +314,7 @@ pub use huobi_token::HuobiToken;
 pub use icon::Icon;
 pub use injective::Injective;
 pub use insanecoin::InsaneCoin;
+pub use internet_computer::InternetComputer;
 pub use internet_of_people::InternetOfPeople;
 pub use irisnet::Irisnet;
 pub use ixcoin::IxCoin;
@@ -587,6 +589,7 @@ static DESCRIPTORS: &[&icryptocurrency::CryptocurrencyDescriptor] = &[
         &icon::DESCRIPTOR,
         &injective::DESCRIPTOR,
         &insanecoin::DESCRIPTOR,
+        &internet_computer::DESCRIPTOR,
         &internet_of_people::DESCRIPTOR,
         &irisnet::DESCRIPTOR,
         &ixcoin::DESCRIPTOR,

@@ -99,6 +99,7 @@ pub mod coin_types {
     pub const ICON: u32 = 74;
     pub const INJECTIVE: u32 = 60;
     pub const INSANE_COIN: u32 = 68;
+    pub const INTERNET_COMPUTER: u32 = 223;
     pub const INTERNET_OF_PEOPLE: u32 = 66;
     pub const IRISNET: u32 = 566;
     pub const IX_COIN: u32 = 86;

@@ -406,6 +406,25 @@
                         "public_key_type": "uncompressed"
                     }
                 }
+            },
+            "Internet-Computer": {
+                "name": "Internet-Computer",
+                "compressed": {
+                    "encode": "04a2f83ca25b0419efed92b47227d492e74962c39334788669bb40ebf2eb3fd3",
+                    "decode": "a25b0419efed92b47227d492e74962c39334788669bb40ebf2eb3fd3",
+                    "args": {
+                        "address_type": "account-id",
+                        "public_key_type": "compressed"
+                    }
+                },
+                "uncompressed": {
+                    "encode": "ro6gl-cwllq-yqnsw-kp5ds-zrtd7-q3a2k-lmzf4-w6vgm-ect44-3mdmv-uae",
+                    "decode": "cb5c3106caca7f472cc663fc360d296cc9796f54cc20a7ce6d836568",
+                    "args": {
+                        "address_type": "principal",
+                        "public_key_type": "uncompressed"
+                    }
+                }
             }
         }
     },

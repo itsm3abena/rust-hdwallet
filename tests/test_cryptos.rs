@@ -1,7 +1,7 @@
 use rust_hdwallet::hdwallet::crypto::{
     blake2b, blake2b_160, blake2b_224, blake2b_256, blake2b_32, blake2b_40, blake2b_512,
     chacha20_poly1305_decrypt, chacha20_poly1305_encrypt, crc32, double_sha256, hash160, hmac_sha256,
-    hmac_sha512, kekkak256, pbkdf2_hmac_sha512, ripemd160, sha256, sha3_256, sha512, sha512_256,
+    hmac_sha512, kekkak256, pbkdf2_hmac_sha512, ripemd160, sha224, sha256, sha3_256, sha512, sha512_256,
     xmodem_crc,
 };
 
@@ -93,6 +93,14 @@ fn test_chacha20_poly1305_encrypt_decrypt() {
     let decrypted =
         chacha20_poly1305_decrypt(key, nonce, assoc_data, cipher_text, tag).expect("decrypt");
     assert_eq!(decrypted, plain_text);
+}
+
+#[test]
+fn test_sha224() {
+    assert_eq!(
+        hex::encode(sha224(DATA)),
+        "f4739673acc03c424343b452787ee23dd62999a8a9f14f4250995769"
+    );
 }
 
 #[test]

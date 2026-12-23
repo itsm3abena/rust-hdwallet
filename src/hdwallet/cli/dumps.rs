@@ -51,7 +51,7 @@ fn dumps_csv(args: &DumpsArgs) -> Result<String, Error> {
     let include = args
         .include
         .clone()
-        .unwrap_or_else(|| default_include_for_hd(&args.dump.hd, cryptocurrency));
+        .unwrap_or_else(|| default_include(&args.dump, cryptocurrency));
     let fields: Vec<&str> = include.split(',').filter(|item| !item.is_empty()).collect();
 
     let derivation = build_derivation(
@@ -91,6 +91,18 @@ fn dumps_csv(args: &DumpsArgs) -> Result<String, Error> {
     )?;
 
     Ok(lines.join("\n"))
+}
+
+fn default_include(args: &DumpArgs, cryptocurrency: &CryptocurrencyDescriptor) -> String {
+    let include = default_include_for_hd(&args.hd, cryptocurrency);
+    match args.address_type.as_deref() {
+        // An unknown address type fails when the address is encoded
+        Some(address_type) if cryptocurrency.name == "Internet-Computer" => include.replace(
+            "addresses:account-id",
+            &format!("addresses:{}", address_type.to_ascii_lowercase().replace('_', "-")),
+        ),
+        _ => include,
+    }
 }
 
 fn dumps_json(args: &DumpsArgs) -> Result<String, Error> {

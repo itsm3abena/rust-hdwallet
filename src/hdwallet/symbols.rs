@@ -98,6 +98,7 @@ pub const HUSH: &str = "HUSH";
 pub const ICX: &str = "ICX";
 pub const INJ: &str = "INJ";
 pub const INSN: &str = "INSN";
+pub const ICP: &str = "ICP";
 pub const IOP: &str = "IOP";
 pub const IRIS: &str = "IRIS";
 pub const IXC: &str = "IXC";

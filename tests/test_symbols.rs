@@ -101,6 +101,7 @@ fn test_symbols() {
     assert_eq!(ICX, "ICX");
     assert_eq!(INJ, "INJ");
     assert_eq!(INSN, "INSN");
+    assert_eq!(ICP, "ICP");
     assert_eq!(IOP, "IOP");
     assert_eq!(IRIS, "IRIS");
     assert_eq!(IXC, "IXC");

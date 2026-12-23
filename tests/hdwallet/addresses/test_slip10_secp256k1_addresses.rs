@@ -1,11 +1,11 @@
 use super::conftest::{
     assert_address_name, assert_compressed_uncompressed, avalanche_kwargs, cosmos_kwargs, ergo_kwargs,
-    filecoin_kwargs, p2pkh_kwargs, p2sh_kwargs, p2tr_kwargs, p2wpkh_kwargs, public_key_type_kwargs,
+    filecoin_kwargs, internet_computer_kwargs, p2pkh_kwargs, p2sh_kwargs, p2tr_kwargs, p2wpkh_kwargs, public_key_type_kwargs,
     ripple_kwargs, skip_checksum_kwargs, TestData,
 };
 use rust_hdwallet::hdwallet::addresses::{
     AvalancheAddress, CosmosAddress, EOSAddress, ErgoAddress, EthereumAddress, FilecoinAddress,
-    HarmonyAddress, InjectiveAddress, OKTChainAddress, P2PKHAddress, P2SHAddress, P2TRAddress,
+    HarmonyAddress, InjectiveAddress, InternetComputerAddress, OKTChainAddress, P2PKHAddress, P2SHAddress, P2TRAddress,
     P2WPKHAddress, P2WPKHInP2SHAddress, RippleAddress, TronAddress, XinFinAddress, ZilliqaAddress,
 };
 
@@ -135,4 +135,16 @@ fn test_injective_address() {
     let data = TestData::load();
     assert_address_name::<InjectiveAddress>(data, ECC, "Injective");
     assert_compressed_uncompressed::<InjectiveAddress, _>(data, ECC, "Injective", public_key_type_kwargs);
+}
+
+#[test]
+fn test_internet_computer_address() {
+    let data = TestData::load();
+    assert_address_name::<InternetComputerAddress>(data, ECC, "Internet-Computer");
+    assert_compressed_uncompressed::<InternetComputerAddress, _>(
+        data,
+        ECC,
+        "Internet-Computer",
+        internet_computer_kwargs,
+    );
 }

@@ -1,5 +1,5 @@
 use crc::{Crc, CRC_16_XMODEM};
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha224, Sha256};
 use sha3::Keccak256;
 
 use crate::hdwallet::libs::ripemd160::ripemd160 as ripemd160_hash;
@@ -106,6 +106,10 @@ pub fn chacha20_poly1305_decrypt(
             },
         )
         .map_err(|error| error.to_string())
+}
+
+pub fn sha224(data: impl AsRef<[u8]>) -> Vec<u8> {
+    Sha224::digest(data.as_ref()).to_vec()
 }
 
 pub fn sha256(data: impl AsRef<[u8]>) -> Vec<u8> {

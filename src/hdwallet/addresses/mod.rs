@@ -10,6 +10,7 @@ mod filecoin;
 mod harmony;
 mod icon;
 mod injective;
+mod internet_computer;
 mod monero;
 mod multivers_x;
 mod nano;
@@ -51,6 +52,7 @@ pub use filecoin::FilecoinAddress;
 pub use harmony::HarmonyAddress;
 pub use icon::IconAddress;
 pub use injective::InjectiveAddress;
+pub use internet_computer::InternetComputerAddress;
 pub use monero::{
     MoneroAddress, ADDRESS_TYPE_INTEGRATED, ADDRESS_TYPE_STANDARD, ADDRESS_TYPE_SUB_ADDRESS,
 };
@@ -75,7 +77,7 @@ pub use xinfin::XinFinAddress;
 pub use zilliqa::ZilliqaAddress;
 pub use classes::{
     ALGORAND, APTOS, AVALANCHE, BITCOIN_CASH, CARDANO, COSMOS, EOS, ERGO, ETHEREUM, FILECOIN,
-    HARMONY, ICON, INJECTIVE, MONERO, MULTIVERS_X, NANO, NEAR, NEO, OKT_CHAIN, P2PKH, P2SH,
+    HARMONY, ICON, INJECTIVE, INTERNET_COMPUTER, MONERO, MULTIVERS_X, NANO, NEAR, NEO, OKT_CHAIN, P2PKH, P2SH,
     POLKADOT, RIPPLE, SOLANA, STELLAR, SUI, TEZOS, TON, TRON,
     XIN_FIN, ZILLIQA, AlgorandAddress, AptosAddress, NanoAddress,
     NearAddress, NeoAddress,

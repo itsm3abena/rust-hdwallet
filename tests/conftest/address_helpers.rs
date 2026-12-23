@@ -150,6 +150,21 @@ pub fn filecoin_kwargs(case: &Value, kind: &str) -> (EncodeKwargs<'static>, Deco
     (encode, decode)
 }
 
+pub fn internet_computer_kwargs(case: &Value, kind: &str) -> (EncodeKwargs<'static>, DecodeKwargs) {
+    let address_type = json_str(&case["args"]["address_type"]);
+    let mut encode = EncodeKwargs::default();
+    encode.address_type = Some(match address_type.as_str() {
+        "account-id" => "account-id",
+        "principal" => "principal",
+        other => panic!("unsupported internet computer address type {other}"),
+    });
+    encode.public_key_type = Some(public_key_type(&json_str(&case["args"]["public_key_type"])));
+    let mut decode = DecodeKwargs::default();
+    decode.address_type = encode.address_type;
+    let _ = kind;
+    (encode, decode)
+}
+
 pub fn cosmos_kwargs(case: &Value, kind: &str) -> (EncodeKwargs<'static>, DecodeKwargs) {
     let hrp = json_str(&case["args"]["hrp"]);
     let mut encode = EncodeKwargs::default();

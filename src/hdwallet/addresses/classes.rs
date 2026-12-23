@@ -11,6 +11,7 @@ pub use super::filecoin::FilecoinAddress;
 pub use super::harmony::HarmonyAddress;
 pub use super::icon::IconAddress;
 pub use super::injective::InjectiveAddress;
+pub use super::internet_computer::InternetComputerAddress;
 pub use super::monero::MoneroAddress;
 pub use super::multivers_x::MultiversXAddress;
 pub use super::nano::NanoAddress;
@@ -50,6 +51,7 @@ pub static FILECOIN: FilecoinAddress = FilecoinAddress;
 pub static HARMONY: HarmonyAddress = HarmonyAddress;
 pub static ICON: IconAddress = IconAddress;
 pub static INJECTIVE: InjectiveAddress = InjectiveAddress;
+pub static INTERNET_COMPUTER: InternetComputerAddress = InternetComputerAddress;
 pub static MONERO: MoneroAddress = MoneroAddress;
 pub static MULTIVERS_X: MultiversXAddress = MultiversXAddress;
 pub static NANO: NanoAddress = NanoAddress;
@@ -88,6 +90,7 @@ pub static CLASS_ORDER: &[&dyn IAddress] = &[
     &HARMONY as &dyn IAddress,
     &ICON as &dyn IAddress,
     &INJECTIVE as &dyn IAddress,
+    &INTERNET_COMPUTER as &dyn IAddress,
     &MONERO as &dyn IAddress,
     &MULTIVERS_X as &dyn IAddress,
     &NANO as &dyn IAddress,
