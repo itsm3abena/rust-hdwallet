@@ -37,3 +37,32 @@ fn test_bip39_seeds() {
         }
     }
 }
+
+#[test]
+fn test_bip39_seed_japanese_vector() {
+    // Vector 0 of test_JP_BIP39.json (linked from BIP39), words separated by U+3000
+    let words = [vec!["あいこくしん"; 11], vec!["あおぞら"]].concat();
+    assert_eq!(
+        BIP39Seed::from_mnemonic_with_passphrase(
+            &words.join("\u{3000}"),
+            Some("㍍ガバヴァぱばぐゞちぢ十人十色"),
+        )
+        .unwrap(),
+        "a262d6fb6122ecf45be09c50492b31f92e9beb7d9a845987a02cefda57a15f9c\
+         467a17872029a9e92299b5cbdf306e3a0ee620245cbd508959b6cb7ca637bd55"
+    );
+    let invalid_checksum = ["あいこくしん"; 12].join("\u{3000}");
+    assert!(BIP39Seed::from_mnemonic_with_passphrase(&invalid_checksum, None).is_err());
+}
+
+#[test]
+fn test_bip39_seed_same_words_same_seed() {
+    let mnemonic = format!("{}about", "abandon ".repeat(11));
+    let seed = BIP39Seed::from_mnemonic_with_passphrase(&mnemonic, Some("TREZOR")).unwrap();
+    assert!(seed.starts_with("c55257c360c07c72"));
+    let typed = format!("  {}\n", mnemonic.to_uppercase().replace(' ', "  "));
+    assert_eq!(
+        BIP39Seed::from_mnemonic_with_passphrase(&typed, Some("TREZOR")).unwrap(),
+        seed
+    );
+}

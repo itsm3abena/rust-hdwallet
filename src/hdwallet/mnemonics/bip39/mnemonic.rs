@@ -44,7 +44,7 @@ pub struct BIP39Mnemonic {
     language: String,
 }
 
-fn normalize_word(s: &str) -> String {
+pub(crate) fn normalize_word(s: &str) -> String {
     s.to_lowercase().nfkd().collect()
 }
 

@@ -1,5 +1,5 @@
 use crate::hdwallet::exceptions::{MnemonicError, SeedError};
-use crate::hdwallet::mnemonics::bip39::BIP39Mnemonic;
+use crate::hdwallet::mnemonics::bip39::{normalize_word, BIP39Mnemonic};
 use crate::hdwallet::mnemonics::imnemonic::IMnemonic;
 use crate::hdwallet::seeds::iseed::ISeed;
 use crate::hdwallet::utils::pbkdf2_hmac_sha512;
@@ -40,7 +40,7 @@ impl BIP39Seed {
     ) -> Result<String, SeedError> {
         let words: Vec<String> = mnemonic
             .split_whitespace()
-            .map(|w| w.to_string())
+            .map(normalize_word)
             .collect();
 
         if !BIP39Mnemonic::is_valid_mnemonic_words(&words) {
@@ -60,7 +60,8 @@ impl BIP39Seed {
 
         let salt: String = salt_raw.nfkd().collect();
 
-        let normalized_mnemonic: String = mnemonic.nfkd().collect();
+        // The words are joined with single spaces, however they were separated or cased
+        let normalized_mnemonic = words.join(" ");
 
         let seed_bytes = pbkdf2_hmac_sha512(
             normalized_mnemonic.as_bytes(),
