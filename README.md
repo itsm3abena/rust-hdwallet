@@ -30,7 +30,7 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-rust-hdwallet = "0.1.3"
+rust-hdwallet = "0.1.4"
 ```
 
 ### CLI (global)
@@ -38,7 +38,7 @@ rust-hdwallet = "0.1.3"
 Install the `hdwallet` command from crates.io:
 
 ```bash
-cargo install rust-hdwallet --version 0.1.3
+cargo install rust-hdwallet --version 0.1.4
 hdwallet --version
 ```
 
@@ -53,7 +53,7 @@ hdwallet --help
 
 ```toml
 [dependencies]
-rust-hdwallet = { git = "https://github.com/itsm3abena/rust-hdwallet", tag = "v0.1.3" }
+rust-hdwallet = { git = "https://github.com/itsm3abena/rust-hdwallet", tag = "v0.1.4" }
 ```
 
 Or clone and build locally:
