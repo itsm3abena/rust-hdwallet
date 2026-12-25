@@ -7,5 +7,6 @@ mod test_hds_bip44;
 mod test_hds_bip49;
 mod test_hds_bip84;
 mod test_hds_bip86;
+mod test_hds_extended_keys;
 mod test_hds_monero;
 

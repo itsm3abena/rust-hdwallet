@@ -146,6 +146,7 @@ impl Bip32Hd {
         strict: bool,
     ) -> HdResult<()> {
         let parts = deserialize_extended(xprivate_key, encoded)?;
+        parts.check_private_key()?;
         let master = match if encoded {
             xprivate_key.parse::<Xpriv>()
         } else {
@@ -210,6 +211,7 @@ impl Bip32Hd {
         strict: bool,
     ) -> HdResult<()> {
         let parts = deserialize_extended(xpublic_key, encoded)?;
+        parts.check_root_metadata()?;
         let xpub = match if encoded {
             xpublic_key.parse::<Xpub>()
         } else {

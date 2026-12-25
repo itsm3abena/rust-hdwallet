@@ -310,6 +310,7 @@ impl AlgorandHd {
 
     pub fn from_xpublic_key(&mut self, xpublic_key: &str, encoded: bool, strict: bool) -> Result<()> {
         let parts = deserialize_extended(xpublic_key, encoded)?;
+        parts.check_root_metadata()?;
         if parts.key.len() != 33 {
             return Err(Error::new("Invalid extended public key", None, None, None));
         }
@@ -336,6 +337,7 @@ impl AlgorandHd {
 
     pub fn from_xprivate_key(&mut self, xprivate_key: &str, encoded: bool, strict: bool) -> Result<()> {
         let parts = deserialize_extended(xprivate_key, encoded)?;
+        parts.check_private_key()?;
         if parts.key.len() != 65 || parts.key[0] != 0x00 {
             return Err(Error::new("Invalid extended private key", None, None, None));
         }

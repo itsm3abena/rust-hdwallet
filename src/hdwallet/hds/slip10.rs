@@ -482,9 +482,7 @@ impl Ihd for Slip10Hd {
 
     fn from_xprivate_key(&mut self, xprivate_key: &str, encoded: bool, strict: bool) -> HdResult<()> {
         let parts = deserialize_extended(xprivate_key, encoded)?;
-        if parts.key.first() != Some(&0x00) {
-            return Err(Error::new("Invalid extended private key", None, None, None));
-        }
+        parts.check_private_key()?;
         let is_root = is_root_extended_key(xprivate_key, encoded)?;
         if strict && !is_root {
             return Err(Error::new("Invalid root extended private key", None, None, None));
@@ -511,6 +509,7 @@ impl Ihd for Slip10Hd {
 
     fn from_xpublic_key(&mut self, xpublic_key: &str, encoded: bool, strict: bool) -> HdResult<()> {
         let parts = deserialize_extended(xpublic_key, encoded)?;
+        parts.check_root_metadata()?;
         let is_root = is_root_extended_key(xpublic_key, encoded)?;
         if strict && !is_root {
             return Err(Error::new("Invalid root extended public key", None, None, None));

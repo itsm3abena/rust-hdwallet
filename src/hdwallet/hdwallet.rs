@@ -17,6 +17,7 @@ use crate::hdwallet::derivations::{
 };
 use crate::hdwallet::entropies::{ElectrumV2Entropy, Entropies, IEntropy};
 use crate::hdwallet::exceptions::Error;
+use crate::hdwallet::extended_keys::deserialize_extended;
 use crate::hdwallet::hds::bip32::Bip32Hd;
 use crate::hdwallet::hds::algorand::AlgorandHd;
 use crate::hdwallet::hds::cardano::CardanoHd;
@@ -352,6 +353,13 @@ impl HDWallet {
                 None,
             ));
         }
+        check_extended_key(
+            self.cryptocurrency,
+            self.network.xprivate_key_versions,
+            xprivate_key,
+            encoded,
+            "private",
+        )?;
         self.strict = strict;
         self.encoded = encoded;
         match self.hd.as_str() {
@@ -402,6 +410,13 @@ impl HDWallet {
                 None,
             ));
         }
+        check_extended_key(
+            self.cryptocurrency,
+            self.network.xpublic_key_versions,
+            xpublic_key,
+            encoded,
+            "public",
+        )?;
         self.strict = strict;
         self.encoded = encoded;
         match self.hd.as_str() {
@@ -1706,6 +1721,34 @@ fn normalize_client_name(name: &str) -> String {
 fn token_public_key_address_prefix(cryptocurrency: &str) -> Option<u8> {
     (cryptocurrency == BitcoinCash::NAME)
         .then_some(BitcoinCashMainnet::TOKEN_PUBLIC_KEY_ADDRESS_PREFIX)
+}
+
+/// Checks that an extended key belongs to the network, by its version and length.
+fn check_extended_key(
+    cryptocurrency: &CryptocurrencyDescriptor,
+    versions: Option<&[(&str, u32)]>,
+    key: &str,
+    encoded: bool,
+    kind: &str,
+) -> Result<(), Error> {
+    /// Serialized lengths with a 33 bytes and a 65 bytes (Cardano, Algorand) key.
+    const KEY_LENGTHS: [usize; 2] = [33, 65];
+
+    let parts = deserialize_extended(key, encoded)?;
+    let version = u32::from_be_bytes(parts.version);
+    let is_version = versions
+        .unwrap_or(&[])
+        .iter()
+        .any(|(_, candidate)| *candidate == version);
+    if !is_version || !KEY_LENGTHS.contains(&parts.key.len()) {
+        return Err(Error::new(
+            &format!("Invalid {} extended(x) {kind} key", cryptocurrency.name),
+            None,
+            None,
+            None,
+        ));
+    }
+    Ok(())
 }
 
 fn legacy_or_std_prefix(legacy: Option<u8>, std: Option<u8>, label: &str) -> Option<u32> {

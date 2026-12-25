@@ -11,6 +11,34 @@ pub struct ExtendedKeyParts {
     pub key: Vec<u8>,
 }
 
+impl ExtendedKeyParts {
+    /// A key at depth 0 has no parent, see the invalid keys of BIP32 test vector 5.
+    pub(crate) fn check_root_metadata(&self) -> HdResult<()> {
+        if self.depth == 0 && (self.parent_fingerprint != [0u8; 4] || self.index != 0) {
+            return Err(Error::new(
+                "Invalid extended key, zero depth with non-zero parent fingerprint or index",
+                None,
+                None,
+                None,
+            ));
+        }
+        Ok(())
+    }
+
+    /// [`Self::check_root_metadata`], and the 0x00 byte in front of a private key.
+    pub(crate) fn check_private_key(&self) -> HdResult<()> {
+        if self.key.first() != Some(&0x00) {
+            return Err(Error::new(
+                "Invalid extended private key, private key data must start with 0x00",
+                None,
+                None,
+                None,
+            ));
+        }
+        self.check_root_metadata()
+    }
+}
+
 fn write_u32_be(value: u32) -> [u8; 4] {
     value.to_be_bytes()
 }
