@@ -14,6 +14,8 @@ impl Mainnet {
     pub const LEGACY_SCRIPT_ADDRESS_PREFIX: u8 = 0x05;
     pub const STD_PUBLIC_KEY_ADDRESS_PREFIX: u8 = 0x00;
     pub const STD_SCRIPT_ADDRESS_PREFIX: u8 = 0x08;
+    pub const TOKEN_PUBLIC_KEY_ADDRESS_PREFIX: u8 = 0x10;
+    pub const TOKEN_SCRIPT_ADDRESS_PREFIX: u8 = 0x18;
     pub const HRP: &'static str = "bitcoincash";
     pub const WIF_PREFIX: u8 = 0x80;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
@@ -56,6 +58,8 @@ impl Testnet {
     pub const LEGACY_SCRIPT_ADDRESS_PREFIX: u8 = 0xc4;
     pub const STD_PUBLIC_KEY_ADDRESS_PREFIX: u8 = 0x00;
     pub const STD_SCRIPT_ADDRESS_PREFIX: u8 = 0x08;
+    pub const TOKEN_PUBLIC_KEY_ADDRESS_PREFIX: u8 = 0x10;
+    pub const TOKEN_SCRIPT_ADDRESS_PREFIX: u8 = 0x18;
     pub const HRP: &'static str = "bchtest";
     pub const WIF_PREFIX: u8 = 0xef;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
@@ -129,6 +133,7 @@ pub static ADDRESS_TYPES: AddressTypes = &[
     ("BITCOINCASH", "BitcoinCash"),
     ("STD", "std"),
     ("LEGACY", "legacy"),
+    ("TOKEN", "token"),
 ];
 
 pub struct BitcoinCash {

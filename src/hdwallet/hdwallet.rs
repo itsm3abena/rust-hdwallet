@@ -6,6 +6,7 @@ use serde_json::{json, Map, Value};
 use crate::hdwallet::addresses::iaddress::{EncodeKwargs, EncodePublicKey};
 use crate::hdwallet::addresses::{Addresses, PolkadotAddress};
 use crate::hdwallet::consts::PublicKeyTypes;
+use crate::hdwallet::cryptocurrencies::bitcoin_cash::{BitcoinCash, Mainnet as BitcoinCashMainnet};
 use crate::hdwallet::cryptocurrencies::icryptocurrency::CryptocurrencyDescriptor;
 use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, resolve_network};
 use crate::hdwallet::derivations::{
@@ -975,8 +976,10 @@ impl HDWallet {
                 }
             }
             "Bitcoin-Cash" | "Bitcoin-Cash-SLP" | "eCash" => {
-                for label in ["std", "legacy"] {
+                for address_type in ["std", "legacy"] {
                     for address_name in self.cryptocurrency.addresses {
+                        // CashAddr has its own version bytes, never the legacy Base58 prefixes
+                        let label = if *address_name == "BITCOINCASH" { "std" } else { address_type };
                         let address = self.encode_address(address_name, public_key, |kwargs| {
                             kwargs.public_key_address_prefix = legacy_or_std_prefix(
                                 self.network.legacy_public_key_address_prefix,
@@ -990,10 +993,17 @@ impl HDWallet {
                             );
                         })?;
                         addresses.insert(
-                            format!("{label}-{}", address_name.to_ascii_lowercase()),
+                            format!("{address_type}-{}", address_name.to_ascii_lowercase()),
                             json!(address),
                         );
                     }
+                }
+                // Token-aware addresses (CashTokens) are only available as CashAddr
+                if let Some(prefix) = token_public_key_address_prefix(self.cryptocurrency.name) {
+                    let address = self.encode_address("BitcoinCash", public_key, |kwargs| {
+                        kwargs.public_key_address_prefix = Some(u32::from(prefix));
+                    })?;
+                    addresses.insert("token-bitcoincash".to_string(), json!(address));
                 }
             }
             "Internet-Computer" => {
@@ -1661,6 +1671,11 @@ fn client_name_matches(registry_name: &str, candidate: &str) -> bool {
 
 fn normalize_client_name(name: &str) -> String {
     name.to_ascii_uppercase().replace('-', "_")
+}
+
+fn token_public_key_address_prefix(cryptocurrency: &str) -> Option<u8> {
+    (cryptocurrency == BitcoinCash::NAME)
+        .then_some(BitcoinCashMainnet::TOKEN_PUBLIC_KEY_ADDRESS_PREFIX)
 }
 
 fn legacy_or_std_prefix(legacy: Option<u8>, std: Option<u8>, label: &str) -> Option<u32> {

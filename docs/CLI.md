@@ -328,6 +328,14 @@ The CSV of `dumps` shows the account identifier, or the principal with `--addres
 hdwallet dumps --symbol ICP --hd BIP44 --derivation BIP44 --address 0-2 --address-type principal --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 ```
 
+### Bitcoin Cash (token-aware addresses)
+
+`dump` also lists the token-aware (CashTokens) address of the key, as `token-bitcoincash`.
+
+```bash
+hdwallet dump --symbol BCH --hd BIP44 --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+```
+
 ### Polkadot (Ed25519, custom derivation path)
 
 Polkadot only supports `--hd BIP32` with a fully hardened path, and rejects any other path. The addresses match Ed25519 wallets such as Trust Wallet, not the Sr25519 addresses of Polkadot.js.
