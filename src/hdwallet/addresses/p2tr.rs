@@ -79,13 +79,12 @@ impl P2TRAddress {
         sha256(&preimage)
     }
 
-    fn integer_to_bytes_minimal(value: &BigUint) -> Vec<u8> {
-        let be = value.to_bytes_be();
-        if be.is_empty() {
-            vec![0]
-        } else {
-            be
-        }
+    /// An X coordinate is always 32 bytes, it keeps its leading zeros.
+    fn x_coordinate_bytes(x: &BigUint) -> Vec<u8> {
+        let bytes = x.to_bytes_be();
+        let mut padded = vec![0u8; OUTPUT_KEY_LEN.saturating_sub(bytes.len())];
+        padded.extend(bytes);
+        padded
     }
 
     fn map_eccs(err: crate::hdwallet::eccs::EccsError) -> AddressSchemeError {
@@ -94,7 +93,7 @@ impl P2TRAddress {
 
     fn hash_tap_tweak(pk: &Slip10Secp256k1PublicKey) -> Result<[u8; 32], AddressSchemeError> {
         let tag = Self::tap_tweak_tag()?;
-        let x_bytes = Self::integer_to_bytes_minimal(&pk.point().x());
+        let x_bytes = Self::x_coordinate_bytes(&pk.point().x());
         Ok(Self::tagged_hash(&tag, &x_bytes))
     }
 
@@ -128,7 +127,7 @@ impl P2TRAddress {
             .mul_scalar(&h_int)
             .map_err(Self::map_eccs)?;
         let out_point = lifted.add(&tweak_point).map_err(Self::map_eccs)?;
-        Ok(Self::integer_to_bytes_minimal(&out_point.x()))
+        Ok(Self::x_coordinate_bytes(&out_point.x()))
     }
 
     pub(crate) fn encode_public_key(
