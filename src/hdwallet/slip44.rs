@@ -20,6 +20,7 @@ pub mod coin_types {
     pub const BEETLECOIN: u32 = 800;
     pub const BELACOIN: u32 = 73;
     pub const BINANCE: u32 = 714;
+    pub const BISMUTH: u32 = 209;
     pub const BITCLOUD: u32 = 218;
     pub const BITCOIN: u32 = 0;
     pub const BITCOIN_ATOM: u32 = 185;
@@ -191,6 +192,7 @@ pub mod coin_types {
     pub const TOA_COIN: u32 = 159;
     pub const TON: u32 = 607;
     pub const TESTNET: u32 = 1;
+    pub const TRIANGLES: u32 = 2223;
     pub const TRON: u32 = 195;
     pub const TWINS: u32 = 970;
     pub const ULTIMATE_SECURE_CASH: u32 = 112;

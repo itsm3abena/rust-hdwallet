@@ -22,6 +22,7 @@ fn test_symbols() {
     assert_eq!(BEET, "BEET");
     assert_eq!(BELA, "BELA");
     assert_eq!(BNB, "BNB");
+    assert_eq!(BIS, "BIS");
     assert_eq!(BTDX, "BTDX");
     assert_eq!(BTC, "BTC");
     assert_eq!(BCA, "BCA");
@@ -192,6 +193,7 @@ fn test_symbols() {
     assert_eq!(THT, "THT");
     assert_eq!(TOA, "TOA");
     assert_eq!(TON, "TON");
+    assert_eq!(TRI, "TRI");
     assert_eq!(TRX, "TRX");
     assert_eq!(TWINS, "TWINS");
     assert_eq!(USC, "USC");

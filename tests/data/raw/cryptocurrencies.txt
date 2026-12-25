@@ -20,6 +20,7 @@ Bata                   BTA       89               mainnet               SLIP10-S
 Beetle-Coin            BEET      800              mainnet               SLIP10-Secp256k1   
 Bela-Coin              BELA      73               mainnet               SLIP10-Secp256k1   
 Binance                BNB       714              mainnet               SLIP10-Secp256k1   
+Bismuth                BIS       209          mainnet, testnet          SLIP10-Secp256k1   
 Bit-Cloud              BTDX      218              mainnet               SLIP10-Secp256k1   
 Bitcore                BTX       160              mainnet               SLIP10-Secp256k1   
 Bit-Send               BSD       91               mainnet               SLIP10-Secp256k1   
@@ -190,6 +191,7 @@ Theta                 THETA      500              mainnet               SLIP10-S
 Thought-AI             THT       502              mainnet               SLIP10-Secp256k1   
 TOA-Coin               TOA       159              mainnet               SLIP10-Secp256k1   
 Ton                    TON       607          mainnet, testnet           SLIP10-Ed25519    
+Triangles              TRI      2223              mainnet               SLIP10-Secp256k1   
 Tron                   TRX       195              mainnet               SLIP10-Secp256k1   
 TWINS                 TWINS      970          mainnet, testnet          SLIP10-Secp256k1   
 Ultimate-Secure-Cash   USC       112              mainnet               SLIP10-Secp256k1   

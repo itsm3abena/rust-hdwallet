@@ -19,6 +19,7 @@ pub mod bata;
 pub mod beetlecoin;
 pub mod belacoin;
 pub mod binance;
+pub mod bismuth;
 pub mod bitcloud;
 pub mod bitcore;
 pub mod bitsend;
@@ -190,6 +191,7 @@ pub mod theta;
 pub mod thoughtai;
 pub mod toacoin;
 pub mod ton;
+pub mod triangles;
 pub mod tron;
 pub mod twins;
 pub mod ultimatesecurecash;
@@ -235,6 +237,7 @@ pub use bata::Bata;
 pub use beetlecoin::BeetleCoin;
 pub use belacoin::BelaCoin;
 pub use binance::Binance;
+pub use bismuth::Bismuth;
 pub use bitcloud::BitCloud;
 pub use bitcore::Bitcore;
 pub use bitsend::BitSend;
@@ -410,6 +413,7 @@ pub use theta::Theta;
 pub use thoughtai::ThoughtAI;
 pub use toacoin::TOACoin;
 pub use ton::Ton;
+pub use triangles::Triangles;
 pub use tron::Tron;
 pub use twins::Twins;
 pub use ultimatesecurecash::UltimateSecureCash;
@@ -510,6 +514,7 @@ static DESCRIPTORS: &[&icryptocurrency::CryptocurrencyDescriptor] = &[
         &beetlecoin::DESCRIPTOR,
         &belacoin::DESCRIPTOR,
         &binance::DESCRIPTOR,
+        &bismuth::DESCRIPTOR,
         &bitcloud::DESCRIPTOR,
         &bitcore::DESCRIPTOR,
         &bitsend::DESCRIPTOR,
@@ -680,6 +685,7 @@ static DESCRIPTORS: &[&icryptocurrency::CryptocurrencyDescriptor] = &[
         &thoughtai::DESCRIPTOR,
         &toacoin::DESCRIPTOR,
         &ton::DESCRIPTOR,
+        &triangles::DESCRIPTOR,
         &tron::DESCRIPTOR,
         &twins::DESCRIPTOR,
         &ultimatesecurecash::DESCRIPTOR,
