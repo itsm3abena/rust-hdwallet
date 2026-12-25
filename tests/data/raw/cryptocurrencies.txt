@@ -116,7 +116,7 @@ Litecoin               LTC        2           mainnet, testnet          SLIP10-S
 Litecoin-Cash          LCC       192              mainnet               SLIP10-Secp256k1   
 LitecoinZ              LTZ       221              mainnet               SLIP10-Secp256k1   
 Lynx                   LYNX      191              mainnet               SLIP10-Secp256k1   
-Mazacoin               MZC       13               mainnet               SLIP10-Secp256k1   
+Mazacoin               MZC       13           mainnet, testnet          SLIP10-Secp256k1   
 Megacoin               MEC       217              mainnet               SLIP10-Secp256k1   
 Metis                 METIS      60               mainnet               SLIP10-Secp256k1   
 Minexcoin              MNX       182              mainnet               SLIP10-Secp256k1   
