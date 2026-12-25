@@ -11,7 +11,8 @@ use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, resolve_network};
 use crate::hdwallet::derivations::{
     Bip44Derivation, Bip49Derivation, Bip84Derivation, Bip86Derivation, Cip1852Derivation,
     ChangeInput, ChangeValue, CustomDerivation, Derivations, EccInput, ElectrumDerivation,
-    HdwDerivation, IDerivation, IndexInput, MoneroDerivation, RoleInput, SubstrateDerivation,
+    HdwDerivation, IDerivation, IndexInput, LnurlAuthDerivation, MoneroDerivation, RoleInput,
+    SubstrateDerivation,
 };
 use crate::hdwallet::entropies::{ElectrumV2Entropy, Entropies, IEntropy};
 use crate::hdwallet::exceptions::Error;
@@ -1387,6 +1388,9 @@ pub fn build_derivation(
         )),
         "Substrate" => Ok(Box::new(
             SubstrateDerivation::new(path).map_err(map_derivation_error)?,
+        )),
+        "LNURL-Auth" => Ok(Box::new(
+            LnurlAuthDerivation::new(path).map_err(map_derivation_error)?,
         )),
         "Monero" => Ok(Box::new(
             MoneroDerivation::new(Some(minor_input), Some(major_input))

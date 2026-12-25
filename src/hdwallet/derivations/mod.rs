@@ -7,6 +7,7 @@ mod custom;
 mod electrum;
 mod hdw;
 mod iderivation;
+mod lnurl_auth;
 mod monero;
 mod substrate;
 
@@ -22,6 +23,7 @@ pub use iderivation::{
     index_tuple_to_string, normalize_derivation, normalize_index, ChangeInput, ChangeValue,
     DerivationData, DerivationStep, IDerivation, IndexInput, NormalizedIndex,
 };
+pub use lnurl_auth::LnurlAuthDerivation;
 pub use monero::MoneroDerivation;
 pub use substrate::SubstrateDerivation;
 
@@ -41,6 +43,7 @@ pub enum DerivationKind {
     Monero,
     Hdw,
     Substrate,
+    LnurlAuth,
 }
 
 impl DerivationKind {
@@ -55,6 +58,7 @@ impl DerivationKind {
         DerivationKind::Monero,
         DerivationKind::Hdw,
         DerivationKind::Substrate,
+        DerivationKind::LnurlAuth,
     ];
 
     pub fn name(self) -> &'static str {
@@ -69,6 +73,7 @@ impl DerivationKind {
             Self::Monero => MoneroDerivation::name(),
             Self::Hdw => HdwDerivation::name(),
             Self::Substrate => SubstrateDerivation::name(),
+            Self::LnurlAuth => LnurlAuthDerivation::name(),
         }
     }
 
