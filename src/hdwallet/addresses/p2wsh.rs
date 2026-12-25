@@ -17,6 +17,7 @@ impl P2WSHAddress {
     pub const REGISTRY_NAME: &'static str = "P2WSH";
 
     const DEFAULT_WITNESS_VERSION: u8 = 0x00;
+    const WITNESS_PROGRAM_LENGTH: usize = 32;
 
     fn witness_version_encode(kwargs: &EncodeKwargs<'_>) -> u8 {
         kwargs
@@ -74,6 +75,10 @@ impl IAddress for P2WSHAddress {
     }
 
     fn decode(&self, address: &str, kwargs: &DecodeKwargs) -> super::iaddress::AddressEncodeResult {
-        P2WPKHAddress::decode_address(address, P2WPKHAddress::hrp_decode(kwargs))
+        P2WPKHAddress::decode_address(
+            address,
+            P2WPKHAddress::hrp_decode(kwargs),
+            Self::WITNESS_PROGRAM_LENGTH,
+        )
     }
 }

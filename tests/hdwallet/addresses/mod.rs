@@ -3,6 +3,7 @@ mod conftest;
 
 mod test_bitcoin_cash_address;
 mod test_kholaw_ed25519_addresses;
+mod test_segwit_address_decode;
 mod test_slip10_ed25519_addresses;
 mod test_slip10_ed25519_blake2b_addresses;
 mod test_slip10_ed25519_monero_addresses;

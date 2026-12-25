@@ -20,6 +20,7 @@ impl P2WPKHAddress {
     pub const REGISTRY_NAME: &'static str = "P2WPKH";
 
     const DEFAULT_WITNESS_VERSION: u8 = 0x00;
+    const WITNESS_PROGRAM_LENGTH: usize = 20;
 
     fn default_hrp() -> &'static str {
         BitcoinMainnet::HRP
@@ -66,10 +67,27 @@ impl P2WPKHAddress {
         })
     }
 
-    pub(crate) fn decode_address(address: &str, hrp: &str) -> Result<String, AddressSchemeError> {
-        let (_witver, address_decode) = segwit_decode(hrp, address).ok_or_else(|| {
+    /// Decodes a version 0 witness program of `program_length` bytes.
+    pub(crate) fn decode_address(
+        address: &str,
+        hrp: &str,
+        program_length: usize,
+    ) -> Result<String, AddressSchemeError> {
+        let (witness_version, address_decode) = segwit_decode(hrp, address).ok_or_else(|| {
             AddressSchemeError::Msg(format!("invalid segwit address for hrp {hrp}"))
         })?;
+        if witness_version != Self::DEFAULT_WITNESS_VERSION {
+            return Err(AddressSchemeError::Msg(format!(
+                "Invalid witness version (expected: {}, got: {witness_version})",
+                Self::DEFAULT_WITNESS_VERSION
+            )));
+        }
+        if address_decode.len() != program_length {
+            return Err(AddressSchemeError::Msg(format!(
+                "Invalid length (expected: {program_length}, got: {})",
+                address_decode.len()
+            )));
+        }
         Ok(hex::encode(address_decode))
     }
 }
@@ -100,6 +118,10 @@ impl IAddress for P2WPKHAddress {
     }
 
     fn decode(&self, address: &str, kwargs: &DecodeKwargs) -> super::iaddress::AddressEncodeResult {
-        Self::decode_address(address, Self::hrp_decode(kwargs))
+        Self::decode_address(
+            address,
+            Self::hrp_decode(kwargs),
+            Self::WITNESS_PROGRAM_LENGTH,
+        )
     }
 }
