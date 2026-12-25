@@ -154,6 +154,7 @@ fn build_wallet(args: &DumpArgs) -> Result<HDWallet, Error> {
         strict: args.strict,
         encoded: args.encoded,
     })?;
+    wallet.set_legacy(args.legacy);
     load_master_key(&mut wallet, args)?;
     Ok(wallet)
 }

@@ -30,7 +30,7 @@ use crate::hdwallet::mnemonics::{
     AlgorandMnemonic, BIP39Mnemonic, ElectrumV1Mnemonic, ElectrumV2Mnemonic, IMnemonic,
     Mnemonics, MoneroMnemonic,
 };
-use crate::hdwallet::seeds::Seeds;
+use crate::hdwallet::seeds::{ElectrumV2Seed, Seeds};
 
 pub struct HDWallet {
     cryptocurrency: &'static CryptocurrencyDescriptor,
@@ -45,6 +45,7 @@ pub struct HDWallet {
     mode: String,
     mnemonic_type: String,
     checksum: bool,
+    legacy: bool,
     payment_id: Option<String>,
     staking_public_key: Option<String>,
 
@@ -142,6 +143,7 @@ impl HDWallet {
             mode: config.mode,
             mnemonic_type: config.mnemonic_type,
             checksum: config.checksum,
+            legacy: false,
             payment_id: config.payment_id,
             staking_public_key: config.staking_public_key,
             entropy: None,
@@ -154,6 +156,17 @@ impl HDWallet {
             derivation_name: None,
             backend: None,
         })
+    }
+
+    /// Selects the Electrum-V2 normalization of rust-hdwallet v0.1.3 and earlier.
+    ///
+    /// It has to be set before the wallet is loaded from an entropy or a mnemonic.
+    pub fn set_legacy(&mut self, legacy: bool) {
+        self.legacy = legacy;
+    }
+
+    pub fn legacy(&self) -> bool {
+        self.legacy
     }
 
     pub fn from_entropy(&mut self, entropy: &str, client: &str) -> Result<(), Error> {
@@ -191,11 +204,12 @@ impl HDWallet {
         self.entropy = Some(hex::encode(&entropy_bytes));
 
         let mnemonic = match client {
-            "Electrum-V2" => ElectrumV2Mnemonic::from_entropy_with_retries(
+            "Electrum-V2" => ElectrumV2Mnemonic::from_entropy_with_legacy(
                 &hex::encode(&entropy_bytes),
                 &self.language,
                 &self.mnemonic_type,
                 u128::MAX,
+                self.legacy,
             )
             .map(|m| m.mnemonic())
             .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
@@ -252,8 +266,12 @@ impl HDWallet {
         let entropy_bytes = match client {
             "BIP39" => BIP39Mnemonic::decode(&words)
                 .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
-            "Electrum-V2" => ElectrumV2Mnemonic::decode_phrase(mnemonic, &self.mnemonic_type)
-                .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
+            "Electrum-V2" => ElectrumV2Mnemonic::decode_phrase_with_legacy(
+                mnemonic,
+                &self.mnemonic_type,
+                self.legacy,
+            )
+            .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
             "Monero" => MoneroMnemonic::decode(&words)
                 .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
             "Electrum-V1" => ElectrumV1Mnemonic::decode(&words)
@@ -284,13 +302,22 @@ impl HDWallet {
             "Electrum-V1" | "Electrum-V2" | "Substrate" => self.hd.as_str(),
             _ => client,
         };
-        let seed_hex = Seeds::seed_from_mnemonic(
-            seed_client,
-            mnemonic,
-            self.passphrase.as_deref(),
-            &self.cardano_type,
-            &self.mnemonic_type,
-        )
+        let seed_hex = if seed_client == "Electrum-V2" {
+            ElectrumV2Seed::from_mnemonic_phrase_with_legacy(
+                mnemonic,
+                self.passphrase.as_deref(),
+                &self.mnemonic_type,
+                self.legacy,
+            )
+        } else {
+            Seeds::seed_from_mnemonic(
+                seed_client,
+                mnemonic,
+                self.passphrase.as_deref(),
+                &self.cardano_type,
+                &self.mnemonic_type,
+            )
+        }
         .map_err(|error| Error::new(&error.to_string(), None, None, None))?;
 
         self.from_seed_hex(&seed_hex)
@@ -704,6 +731,9 @@ impl HDWallet {
                     map.insert("wif_type".to_string(), json!(hd.wif_type()));
                     map.insert("mode".to_string(), json!(hd.mode()));
                     map.insert("mnemonic_type".to_string(), json!(self.mnemonic_type));
+                    if self.legacy {
+                        map.insert("legacy".to_string(), json!(true));
+                    }
                 }
                 Some(HdBackend::Cardano(hd)) => {
                     map.insert("cardano_type".to_string(), json!(hd.cardano_type()));

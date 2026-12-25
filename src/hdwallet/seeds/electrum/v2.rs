@@ -51,12 +51,23 @@ impl ElectrumV2Seed {
         passphrase: Option<&str>,
         mnemonic_type: &str,
     ) -> Result<String, SeedError> {
+        Self::from_mnemonic_phrase_with_legacy(mnemonic_phrase, passphrase, mnemonic_type, false)
+    }
+
+    /// [`Self::from_mnemonic_phrase`], optionally with the normalization of
+    /// rust-hdwallet v0.1.3 and earlier, to open wallets that were created with it.
+    pub fn from_mnemonic_phrase_with_legacy(
+        mnemonic_phrase: &str,
+        passphrase: Option<&str>,
+        mnemonic_type: &str,
+        legacy: bool,
+    ) -> Result<String, SeedError> {
         let words: Vec<String> = mnemonic_phrase
             .split_whitespace()
-            .map(|w| w.to_lowercase())
+            .map(str::to_string)
             .collect();
 
-        if !ElectrumV2Mnemonic::is_valid(&words, mnemonic_type) {
+        if !ElectrumV2Mnemonic::is_valid_with_legacy(&words, mnemonic_type, legacy) {
             return Err(SeedError::new(
                 &format!("Invalid {} mnemonic words", Self::name()),
                 None,
@@ -65,13 +76,15 @@ impl ElectrumV2Seed {
             ));
         }
 
-        let mnemonic_normalized = words.join(" ");
+        let mnemonic_normalized = ElectrumV2Mnemonic::hashed_text(&words, legacy);
 
-        let salt_raw = match passphrase {
-            Some(p) => format!("{}{}", Self::SEED_SALT_MODIFIER, p),
-            None => Self::SEED_SALT_MODIFIER.to_string(),
+        let passphrase = passphrase.unwrap_or("");
+        let passphrase_normalized = if legacy {
+            passphrase.nfkd().collect()
+        } else {
+            ElectrumV2Mnemonic::normalize_text(passphrase)
         };
-        let salt: String = salt_raw.nfkd().collect();
+        let salt = format!("{}{}", Self::SEED_SALT_MODIFIER, passphrase_normalized);
 
         let mut dk = vec![0u8; 64];
         pbkdf2_hmac_sha512(

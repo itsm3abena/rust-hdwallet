@@ -157,6 +157,15 @@ pub struct DumpArgs {
     )]
     pub checksum: bool,
 
+    #[arg(
+        long = "legacy",
+        default_value = "false",
+        action = clap::ArgAction::Set,
+        value_parser = parse_click_bool,
+        help = "Select Legacy normalization for Electrum-V2 (rust-hdwallet v0.1.3 and earlier)"
+    )]
+    pub legacy: bool,
+
     #[arg(long = "semantic", help = "Set Semantic for BIP141")]
     pub semantic: Option<String>,
 
@@ -211,6 +220,7 @@ pub(crate) fn build_dump_value(args: &DumpArgs) -> Result<Value, Error> {
         encoded: args.encoded,
     })?;
 
+    wallet.set_legacy(args.legacy);
     load_master_key(&mut wallet, args)?;
 
     if should_apply_derivation(args) {

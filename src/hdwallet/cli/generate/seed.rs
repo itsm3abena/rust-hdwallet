@@ -1,6 +1,7 @@
 use clap::Args;
 use serde_json::{json, Value};
 
+use crate::hdwallet::cli::parse::parse_click_bool;
 use crate::hdwallet::exceptions::SeedError;
 use crate::hdwallet::mnemonics::{
     AlgorandMnemonic, BIP39Mnemonic, ElectrumV1Mnemonic, ElectrumV2Mnemonic, IMnemonic, MoneroMnemonic,
@@ -34,6 +35,15 @@ pub struct GenerateSeedArgs {
         help = "Set Mnemonic type for Electrum-V2"
     )]
     pub mnemonic_type: String,
+
+    #[arg(
+        long = "legacy",
+        default_value = "false",
+        action = clap::ArgAction::Set,
+        value_parser = parse_click_bool,
+        help = "Set Legacy normalization for Electrum-V2 (rust-hdwallet v0.1.3 and earlier)"
+    )]
+    pub legacy: bool,
 }
 
 fn seed_names() -> Vec<&'static str> {
@@ -70,7 +80,7 @@ pub fn generate_seed(args: GenerateSeedArgs) -> Result<String, SeedError> {
         ));
     }
 
-    validate_mnemonic(&args.client, mnemonic, &args.mnemonic_type)?;
+    validate_mnemonic(&args.client, mnemonic, &args.mnemonic_type, args.legacy)?;
 
     let seed_hex = match args.client.as_str() {
         "BIP39" => BIP39Seed::from_mnemonic_with_passphrase(mnemonic, args.passphrase.as_deref())?,
@@ -79,10 +89,11 @@ pub fn generate_seed(args: GenerateSeedArgs) -> Result<String, SeedError> {
             args.passphrase.as_deref(),
             &args.cardano_type,
         )?,
-        "Electrum-V2" => ElectrumV2Seed::from_mnemonic_phrase(
+        "Electrum-V2" => ElectrumV2Seed::from_mnemonic_phrase_with_legacy(
             mnemonic,
             args.passphrase.as_deref(),
             &args.mnemonic_type,
+            args.legacy,
         )?,
         "Electrum-V1" => ElectrumV1Seed::from_mnemonic_phrase(mnemonic)?,
         "Monero" => MoneroSeed::from_mnemonic_phrase(mnemonic)?,
@@ -102,11 +113,18 @@ pub fn generate_seed(args: GenerateSeedArgs) -> Result<String, SeedError> {
         &seed_hex,
         &args.cardano_type,
         &args.mnemonic_type,
+        args.legacy,
     ))
     .map_err(|error| SeedError::new(&error.to_string(), None, None, None))?)
 }
 
-fn output_json(client: &str, seed: &str, cardano_type: &str, mnemonic_type: &str) -> Value {
+fn output_json(
+    client: &str,
+    seed: &str,
+    cardano_type: &str,
+    mnemonic_type: &str,
+    legacy: bool,
+) -> Value {
     let mut output = json!({
         "client": client,
         "seed": seed,
@@ -115,18 +133,26 @@ fn output_json(client: &str, seed: &str, cardano_type: &str, mnemonic_type: &str
         output["cardano_type"] = json!(cardano_type);
     } else if client == ElectrumV2Seed::name() {
         output["mnemonic_type"] = json!(mnemonic_type);
+        if legacy {
+            output["legacy"] = json!(true);
+        }
     }
     output
 }
 
-fn validate_mnemonic(client: &str, mnemonic: &str, mnemonic_type: &str) -> Result<(), SeedError> {
+fn validate_mnemonic(
+    client: &str,
+    mnemonic: &str,
+    mnemonic_type: &str,
+    legacy: bool,
+) -> Result<(), SeedError> {
     let words: Vec<String> = mnemonic
         .split_whitespace()
         .map(|word| word.to_string())
         .collect();
 
     let valid = match client {
-        "Electrum-V2" => ElectrumV2Mnemonic::is_valid(&words, mnemonic_type),
+        "Electrum-V2" => ElectrumV2Mnemonic::is_valid_with_legacy(&words, mnemonic_type, legacy),
         "Cardano" => BIP39Mnemonic::is_valid_mnemonic_words(&words),
         "BIP39" => BIP39Mnemonic::is_valid_mnemonic_words(&words),
         "Electrum-V1" => ElectrumV1Mnemonic::is_valid_phrase(mnemonic, None, None),

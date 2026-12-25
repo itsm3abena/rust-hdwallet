@@ -206,3 +206,59 @@ fn test_cli_dumps() {
         }
     }
 }
+
+#[test]
+fn test_cli_dump_electrum_v2() {
+    let dump = |args: &[&str]| -> serde_json::Value {
+        let args = [&["dump", "--hd", "Electrum-V2", "--derivation", "Electrum"], args].concat();
+        serde_json::from_str(&cli_tester(&args).unwrap()).unwrap()
+    };
+    // Made by python-hdwallet 3.7.1, before Electrum-V2 followed Electrum's normalize_text
+    let mnemonic = "松 因 鼻 综 走 遇 欧 冒 们 橡 二 皮 纷 什 督 绳 激 结 零 疾 纶 悉 紧 和";
+    for source in [
+        ["--mnemonic-client", "Electrum-V2", "--mnemonic", mnemonic],
+        [
+            "--entropy-client",
+            "Electrum-V2",
+            "--entropy",
+            "e8f32e723decf4051aefac8e2c93c9c5b214313817cdb01a1494b917c8436b35",
+        ],
+    ] {
+        let options = [
+            "--language",
+            "chinese-simplified",
+            "--passphrase",
+            "Señor",
+            "--public-key-type",
+            "uncompressed",
+            "--legacy",
+            "true",
+        ];
+        let legacy = dump(&[&source[..], &options].concat());
+        assert_eq!(legacy["mnemonic"], mnemonic);
+        assert_eq!(legacy["seed"], "6bb825fa611ef6cd223079d11ec0e26a7cd3240f82b39865c3da3151cce2aa6dae83900897187ef602999b5497075725d26eb31ca6893e476f7806b2901aeb0f");
+        assert_eq!(legacy["legacy"], true);
+        assert_eq!(legacy["derivation"]["address"], "16THBnQrshZ8CbHefaaM3hbAMudNPujNGo");
+    }
+
+    // Also a valid BIP39 mnemonic, from Electrum's tests/test_commands.py
+    let segwit = dump(&[
+        "--network",
+        "testnet",
+        "--mnemonic-client",
+        "Electrum-V2",
+        "--mnemonic",
+        "north rent dawn bunker hamster invest wagon market romance pig either squeeze",
+        "--mnemonic-type",
+        "segwit",
+        "--mode",
+        "segwit",
+        "--address",
+        "10000",
+    ]);
+    assert_eq!(
+        segwit["derivation"]["wif"],
+        "cUzm7zPpWgLYeURgff4EsoMjhskCpsviBH4Y3aZcrBX8UJSRPjC2"
+    );
+    assert!(segwit.get("legacy").is_none());
+}

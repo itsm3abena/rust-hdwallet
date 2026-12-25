@@ -5,7 +5,7 @@ use rust_hdwallet::hdwallet::mnemonics::{
         ElectrumV2MnemonicLanguages, ElectrumV2MnemonicTypes, ElectrumV2MnemonicWordCounts,
     },
     imnemonic::IMnemonic,
-    ElectrumV2Mnemonic,
+    BIP39Mnemonic, ElectrumV2Mnemonic,
 };
 
 enum MnemonicEntropyInput<'a> {
@@ -147,4 +147,26 @@ fn test_electrum_v2_mnemonics() {
         .map(|_| ()),
         "Unable to generate a valid mnemonic",
     );
+}
+
+#[test]
+fn test_electrum_v2_mnemonic_also_valid_bip39() {
+    // From Electrum's tests/test_commands.py: it restores this mnemonic, but doesn't generate it
+    let mnemonic = "north rent dawn bunker hamster invest wagon market romance pig either squeeze";
+    let words: Vec<String> = mnemonic.split(' ').map(String::from).collect();
+    let segwit = ElectrumV2MnemonicTypes::SEGWIT;
+
+    assert!(BIP39Mnemonic::is_valid_mnemonic_words(&words));
+    assert!(ElectrumV2Mnemonic::is_valid(&words, segwit));
+    assert!(!ElectrumV2Mnemonic::is_valid(&words, ElectrumV2MnemonicTypes::STANDARD));
+
+    let entropy = ElectrumV2Mnemonic::decode_phrase(mnemonic, segwit).unwrap();
+    let generated = ElectrumV2Mnemonic::from_entropy_with_retries(
+        &hex::encode(entropy),
+        ElectrumV2MnemonicLanguages::ENGLISH,
+        segwit,
+        50_000,
+    )
+    .unwrap();
+    assert_ne!(generated.mnemonic(), mnemonic);
 }

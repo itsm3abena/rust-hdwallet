@@ -47,6 +47,15 @@ pub struct GenerateMnemonicArgs {
         help = "Set Checksum for Monero"
     )]
     pub checksum: bool,
+
+    #[arg(
+        long = "legacy",
+        default_value = "false",
+        action = clap::ArgAction::Set,
+        value_parser = parse_click_bool,
+        help = "Set Legacy normalization for Electrum-V2 (rust-hdwallet v0.1.3 and earlier)"
+    )]
+    pub legacy: bool,
 }
 
 struct MnemonicOutput {
@@ -55,6 +64,7 @@ struct MnemonicOutput {
     language: String,
     words: usize,
     mnemonic_type: Option<String>,
+    legacy: bool,
 }
 
 pub fn generate_mnemonic(args: GenerateMnemonicArgs) -> Result<String, MnemonicError> {
@@ -96,6 +106,9 @@ impl MnemonicOutput {
         });
         if let Some(mnemonic_type) = &self.mnemonic_type {
             output["mnemonic_type"] = json!(mnemonic_type);
+        }
+        if self.legacy {
+            output["legacy"] = json!(true);
         }
         output
     }
@@ -210,11 +223,12 @@ fn generate_from_entropy(
 ) -> Result<MnemonicOutput, MnemonicError> {
     match args.client.as_str() {
         "Electrum-V2" => {
-            let mnemonic = ElectrumV2Mnemonic::from_entropy_with_retries(
+            let mnemonic = ElectrumV2Mnemonic::from_entropy_with_legacy(
                 entropy_hex,
                 language,
                 &args.mnemonic_type,
                 parse_max_attempts(&args.max_attempts)?,
+                args.legacy,
             )?;
             Ok(MnemonicOutput {
                 client: ElectrumV2Mnemonic::name().to_string(),
@@ -222,6 +236,7 @@ fn generate_from_entropy(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: Some(args.mnemonic_type.clone()),
+                legacy: args.legacy,
             })
         }
         "Monero" => {
@@ -235,6 +250,7 @@ fn generate_from_entropy(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         "Algorand" => {
@@ -247,6 +263,7 @@ fn generate_from_entropy(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         "BIP39" => {
@@ -259,6 +276,7 @@ fn generate_from_entropy(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         "Electrum-V1" => {
@@ -271,6 +289,7 @@ fn generate_from_entropy(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         other => Err(MnemonicError::new(
@@ -289,13 +308,19 @@ fn generate_from_words(
 ) -> Result<MnemonicOutput, MnemonicError> {
     match args.client.as_str() {
         "Electrum-V2" => {
-            let mnemonic = ElectrumV2Mnemonic::generate_random(words, language, &args.mnemonic_type)?;
+            let mnemonic = ElectrumV2Mnemonic::generate_random_with_legacy(
+                words,
+                language,
+                &args.mnemonic_type,
+                args.legacy,
+            )?;
             Ok(MnemonicOutput {
                 client: ElectrumV2Mnemonic::name().to_string(),
                 mnemonic: mnemonic.mnemonic(),
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: Some(args.mnemonic_type.clone()),
+                legacy: args.legacy,
             })
         }
         "Monero" => {
@@ -306,6 +331,7 @@ fn generate_from_words(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         "Algorand" => {
@@ -316,6 +342,7 @@ fn generate_from_words(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         "BIP39" => {
@@ -326,6 +353,7 @@ fn generate_from_words(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         "Electrum-V1" => {
@@ -336,6 +364,7 @@ fn generate_from_words(
                 language: mnemonic.language().to_string(),
                 words: mnemonic.words(),
                 mnemonic_type: None,
+                legacy: false,
             })
         }
         other => Err(MnemonicError::new(

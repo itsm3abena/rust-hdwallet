@@ -130,3 +130,23 @@ fn test_cli_mnemonic() {
         }
     }
 }
+
+#[test]
+fn test_cli_mnemonic_electrum_v2_legacy() {
+    let output = cli_tester(&[
+        "generate",
+        "mnemonic",
+        "--client",
+        "Electrum-V2",
+        "--language",
+        "chinese-simplified",
+        "--entropy",
+        "e8f32e723decf4051aefac8e2c93c9c5b214313817cdb01a1494b917c8436b35",
+        "--legacy",
+        "true",
+    ])
+    .unwrap();
+    let output: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(output["mnemonic"], "松 因 鼻 综 走 遇 欧 冒 们 橡 二 皮 纷 什 督 绳 激 结 零 疾 纶 悉 紧 和");
+    assert_eq!(output["legacy"], true);
+}

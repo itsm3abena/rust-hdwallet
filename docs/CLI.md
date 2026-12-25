@@ -181,6 +181,12 @@ Cardano seed:
 hdwallet generate seed --client Cardano --cardano-type shelley-icarus --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 ```
 
+Electrum-V2 mnemonics and passphrases are normalized as Electrum does: without accents, and without spaces between Chinese characters. If you made an Electrum-V2 wallet with rust-hdwallet `0.1.3` or earlier and it has accents, Chinese words, or a passphrase with accents, capitals or extra spaces, open it with `--legacy true`. The `dump`, `dumps`, `generate mnemonic` and `generate seed` commands all accept it:
+
+```bash
+hdwallet generate seed --client Electrum-V2 --mnemonic "<mnemonic>" --passphrase "<passphrase>" --legacy true
+```
+
 ---
 
 ## `dump` — single wallet JSON
@@ -240,6 +246,7 @@ hdwallet dump --symbol BTC --hd BIP44 --mnemonic "abandon abandon abandon abando
 | `--language` | `english` | Mnemonic language |
 | `--passphrase` | — | BIP39 passphrase |
 | `--public-key-type` | `compressed` | `compressed` or `uncompressed` |
+| `--legacy` | `false` | Electrum-V2 normalization of version `0.1.3` and earlier |
 
 You must provide **one** master key source: `--entropy`, `--mnemonic`, `--seed`, `--xprivate-key`, `--xpublic-key`, `--private-key`, `--wif`, or Monero-specific keys.
 
