@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "rust-hdwallet"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "base58",
  "bech32",
