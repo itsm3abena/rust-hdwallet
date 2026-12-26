@@ -3,9 +3,10 @@ use std::collections::HashSet;
 use clap::Args;
 use serde_json::Value;
 
-use crate::hdwallet::cryptocurrencies::get_cryptocurrency;
+use crate::hdwallet::cryptocurrencies::icryptocurrency::CryptocurrencyDescriptor;
+use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, Nano};
 use crate::hdwallet::cli::parse::parse_click_bool;
-use crate::hdwallet::derivations::Derivations;
+use crate::hdwallet::derivations::{Derivations, IDerivation};
 use crate::hdwallet::entropies::Entropies;
 use crate::hdwallet::exceptions::Error;
 use crate::hdwallet::hdwallet::{build_derivation, HDWallet, HDWalletConfig};
@@ -18,7 +19,12 @@ pub struct DumpArgs {
     #[arg(long = "symbol", default_value = "BTC", help = "Set Cryptocurrency ticker symbol")]
     pub symbol: String,
 
-    #[arg(long = "hd", default_value = "BIP44", help = "Select HD")]
+    #[arg(
+        long = "hd",
+        default_value = "BIP44",
+        default_value_if("symbol", Nano::SYMBOL, Nano::DEFAULT_HD),
+        help = "Select HD"
+    )]
     pub hd: String,
 
     #[arg(long = "network", default_value = "mainnet", help = "Select Network type")]
@@ -67,7 +73,12 @@ pub struct DumpArgs {
     )]
     pub public_key_type: String,
 
-    #[arg(long = "derivation", default_value = "BIP44", help = "Select Derivation name")]
+    #[arg(
+        long = "derivation",
+        default_value = "BIP44",
+        default_value_ifs([("hd", "BIP44", "BIP44"), ("symbol", Nano::SYMBOL, "Custom")]),
+        help = "Select Derivation name"
+    )]
     pub derivation: String,
 
     #[arg(long = "account", default_value = "0", help = "Set Account index for derivation")]
@@ -224,8 +235,21 @@ pub(crate) fn build_dump_value(args: &DumpArgs) -> Result<Value, Error> {
     load_master_key(&mut wallet, args)?;
 
     if should_apply_derivation(args) {
-        let derivation = build_derivation(
-            &args.derivation,
+        let derivation = derivation_from_args(args, cryptocurrency)?;
+        wallet.from_derivation(&args.derivation, derivation)?;
+    }
+
+    let exclude = parse_exclude(&args.exclude);
+    wallet.dump(&exclude)
+}
+
+pub(crate) fn derivation_from_args(
+    args: &DumpArgs,
+    cryptocurrency: &CryptocurrencyDescriptor,
+) -> Result<Box<dyn IDerivation>, Error> {
+    let build = |derivation: &str, path: Option<&str>| {
+        build_derivation(
+            derivation,
             cryptocurrency,
             &args.account,
             &args.change,
@@ -234,14 +258,30 @@ pub(crate) fn build_dump_value(args: &DumpArgs) -> Result<Value, Error> {
             &args.ecc,
             &args.minor,
             &args.major,
-            args.path.as_deref(),
+            path,
             &args.indexes,
-        )?;
-        wallet.from_derivation(&args.derivation, derivation)?;
+        )
+    };
+    if cryptocurrency.name == Nano::NAME
+        && args.derivation == "Custom"
+        && args.path.is_none()
+        && args.indexes.is_empty()
+    {
+        // Nano accounts are m/44'/165'/<account>', without the change and address levels of BIP44
+        let bip44 = build("BIP44", None)?;
+        if !bip44.path().ends_with("'/0/0") {
+            return Err(Error::new(
+                "Nano has no change or address index, use --account",
+                None,
+                Some(Nano::DEFAULT_PATH),
+                Some(bip44.path()),
+            ));
+        }
+        // The BIP44 path only keeps the end of an account range
+        let path = format!("m/44'/{}'/{}'", Nano::COIN_TYPE, args.account);
+        return build("Custom", Some(&path));
     }
-
-    let exclude = parse_exclude(&args.exclude);
-    wallet.dump(&exclude)
+    build(&args.derivation, args.path.as_deref())
 }
 
 pub(crate) fn load_master_key(wallet: &mut HDWallet, args: &DumpArgs) -> Result<(), Error> {

@@ -8,11 +8,13 @@ use crate::hdwallet::cryptocurrencies::get_cryptocurrency;
 use crate::hdwallet::derivations::DerivationStep;
 use crate::hdwallet::exceptions::Error;
 use crate::hdwallet::hdwallet::{
-    build_derivation, default_include_for_hd, flatten_dump_row, HDWallet, HDWalletConfig,
+    default_include_for_hd, flatten_dump_row, HDWallet, HDWalletConfig,
 };
 use crate::hdwallet::wallet_dumps::{dumps_json_output, rebuild_derivation};
 
-use super::dump::{load_master_key, parse_exclude, should_apply_derivation, DumpArgs};
+use super::dump::{
+    derivation_from_args, load_master_key, parse_exclude, should_apply_derivation, DumpArgs,
+};
 
 #[derive(Args, Clone, Debug)]
 pub struct DumpsArgs {
@@ -54,19 +56,7 @@ fn dumps_csv(args: &DumpsArgs) -> Result<String, Error> {
         .unwrap_or_else(|| default_include(&args.dump, cryptocurrency));
     let fields: Vec<&str> = include.split(',').filter(|item| !item.is_empty()).collect();
 
-    let derivation = build_derivation(
-        &args.dump.derivation,
-        cryptocurrency,
-        &args.dump.account,
-        &args.dump.change,
-        &args.dump.address,
-        &args.dump.role,
-        &args.dump.ecc,
-        &args.dump.minor,
-        &args.dump.major,
-        args.dump.path.as_deref(),
-        &args.dump.indexes,
-    )?;
+    let derivation = derivation_from_args(&args.dump, cryptocurrency)?;
 
     let mut lines = Vec::new();
     if args.include_header {
@@ -114,19 +104,7 @@ fn dumps_json(args: &DumpsArgs) -> Result<String, Error> {
     let mut wallet = build_wallet(&args.dump)?;
     let exclude = parse_exclude(&args.dump.exclude);
 
-    let derivation = build_derivation(
-        &args.dump.derivation,
-        cryptocurrency,
-        &args.dump.account,
-        &args.dump.change,
-        &args.dump.address,
-        &args.dump.role,
-        &args.dump.ecc,
-        &args.dump.minor,
-        &args.dump.major,
-        args.dump.path.as_deref(),
-        &args.dump.indexes,
-    )?;
+    let derivation = derivation_from_args(&args.dump, cryptocurrency)?;
     wallet.from_derivation(&args.dump.derivation, derivation)?;
 
     let dump = wallet

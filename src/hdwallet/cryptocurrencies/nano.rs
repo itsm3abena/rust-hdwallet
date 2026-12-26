@@ -74,8 +74,8 @@ impl Nano {
     pub const COIN_TYPE: u32 = coin_types::NANO;
     pub const ECC: &'static str = "SLIP10Ed25519Blake2bECC";
     pub const SUPPORT_BIP38: bool = false;
-    pub const DEFAULT_HD: &'static str = "BIP44";
-    pub const DEFAULT_PATH: &'static str = "m/44'/165'/0'/0/0";
+    pub const DEFAULT_HD: &'static str = "BIP32";
+    pub const DEFAULT_PATH: &'static str = "m/44'/165'/0'";
     pub const DEFAULT_ADDRESS: &'static str = "NANO";
     pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
     pub const MNEMONICS: &'static [&'static str] = &["BIP39"];

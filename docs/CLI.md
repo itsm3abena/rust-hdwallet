@@ -236,9 +236,9 @@ hdwallet dump --symbol BTC --hd BIP44 --mnemonic "abandon abandon abandon abando
 | Flag | Default | Description |
 |:-----|:--------|:------------|
 | `--symbol` | `BTC` | Ticker (e.g. `ETH`, `SOL`, `ADA`) |
-| `--hd` | `BIP44` | HD standard (`BIP32`, `BIP49`, `BIP84`, `BIP86`, `Cardano`, …) |
+| `--hd` | `BIP44` (`BIP32` for `XNO`) | HD standard (`BIP32`, `BIP49`, `BIP84`, `BIP86`, `Cardano`, …) |
 | `--network` | `mainnet` | `mainnet` or `testnet` |
-| `--derivation` | `BIP44` | Derivation scheme (`Custom`, `Electrum`, `Monero`, …) |
+| `--derivation` | `BIP44` (`m/44'/165'/<account>'` for `XNO`) | Derivation scheme (`Custom`, `Electrum`, `Monero`, …) |
 | `--path` | — | Custom path (with `Custom` derivation) |
 | `--account` | `0` | BIP44 account index |
 | `--change` | `0` | `0` = external, `1` = internal |
