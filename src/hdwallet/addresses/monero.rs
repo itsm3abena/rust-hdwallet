@@ -148,36 +148,30 @@ impl MoneroAddress {
 
         let payload_without_prefix = &payload_with_prefix[version.len()..];
         let key_len = Slip10Ed25519MoneroPublicKey::compressed_len();
-        let expected_length = key_len * 2;
-
-        let (spend_public_key, view_public_key) = if payload_without_prefix.len() == expected_length {
-            (
-                &payload_without_prefix[..key_len],
-                &payload_without_prefix[key_len..key_len * 2],
-            )
-        } else if payload_without_prefix.len() == expected_length + Self::payment_id_length() {
-            if payment_id.is_none() || payment_id.unwrap().len() != Self::payment_id_length() {
-                return Err(AddressSchemeError::Msg("Invalid payment ID".into()));
-            }
-            let pid_got = &payload_without_prefix[expected_length..];
-            if payment_id.unwrap() != pid_got {
-                return Err(AddressSchemeError::Msg(format!(
-                    "Invalid payment ID (expected: {}, got: {})",
-                    hex::encode(payment_id.unwrap()),
-                    hex::encode(pid_got)
-                )));
-            }
-            (
-                &payload_without_prefix[..key_len],
-                &payload_without_prefix[key_len..key_len * 2],
-            )
-        } else {
+        let is_integrated = address_type == ADDRESS_TYPE_INTEGRATED;
+        let expected_length =
+            key_len * 2 + if is_integrated { Self::payment_id_length() } else { 0 };
+        if payload_without_prefix.len() != expected_length {
             return Err(AddressSchemeError::Msg(format!(
-                "Invalid length (expected: {expected_length} or {} | got: {})",
-                expected_length + Self::payment_id_length(),
+                "Invalid length (expected: {expected_length}, got: {})",
                 payload_without_prefix.len()
             )));
-        };
+        }
+        let (spend_public_key, rest) = payload_without_prefix.split_at(key_len);
+        let (view_public_key, payment_id_got) = rest.split_at(key_len);
+
+        if is_integrated {
+            let payment_id = payment_id
+                .filter(|payment_id| payment_id.len() == Self::payment_id_length())
+                .ok_or_else(|| AddressSchemeError::Msg("Invalid payment ID".into()))?;
+            if payment_id != payment_id_got {
+                return Err(AddressSchemeError::Msg(format!(
+                    "Invalid payment ID (expected: {}, got: {})",
+                    hex::encode(payment_id),
+                    hex::encode(payment_id_got)
+                )));
+            }
+        }
 
         if !Slip10Ed25519MoneroPublicKey::is_valid_bytes(spend_public_key) {
             return Err(AddressSchemeError::Msg(format!(

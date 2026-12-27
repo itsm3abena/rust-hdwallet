@@ -418,7 +418,7 @@ impl Slip10Hd {
         Ok((None, PublicKey::new(&child), child_chain_code))
     }
 
-    fn serialize_node(&self, node: &Node, private: bool, root: bool, encoded: bool) -> Option<String> {
+    fn serialize_node(&self, node: &Node, private: bool, encoded: bool) -> Option<String> {
         let chain_code = node.chain_code.as_ref()?;
         let (version, key) = if private {
             let private_key = node.private_key.as_ref()?;
@@ -426,11 +426,10 @@ impl Slip10Hd {
         } else {
             (self.xpublic_version, node.public_key.compressed.clone())
         };
-        let parent_fingerprint = if root { [0u8; 4] } else { node.parent_fingerprint };
         serialize_extended(
             version,
             node.depth,
-            &parent_fingerprint,
+            &node.parent_fingerprint,
             node.index,
             chain_code,
             &key,
@@ -612,11 +611,11 @@ impl Ihd for Slip10Hd {
     }
 
     fn root_xprivate_key(&self, encoded: bool) -> Option<String> {
-        self.serialize_node(self.root.as_ref()?, true, true, encoded)
+        self.serialize_node(self.root.as_ref()?, true, encoded)
     }
 
     fn root_xpublic_key(&self, encoded: bool) -> Option<String> {
-        self.serialize_node(self.root.as_ref()?, false, true, encoded)
+        self.serialize_node(self.root.as_ref()?, false, encoded)
     }
 
     fn root_private_key(&self) -> Option<String> {
@@ -638,11 +637,11 @@ impl Ihd for Slip10Hd {
     }
 
     fn xprivate_key(&self, encoded: bool) -> Option<String> {
-        self.serialize_node(self.node.as_ref()?, true, false, encoded)
+        self.serialize_node(self.node.as_ref()?, true, encoded)
     }
 
     fn xpublic_key(&self, encoded: bool) -> Option<String> {
-        self.serialize_node(self.node.as_ref()?, false, false, encoded)
+        self.serialize_node(self.node.as_ref()?, false, encoded)
     }
 
     fn private_key(&self) -> Option<String> {

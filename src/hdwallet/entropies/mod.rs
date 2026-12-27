@@ -5,6 +5,7 @@ pub mod bip39;
 pub mod electrum;
 pub mod ientropy;
 pub mod monero;
+pub mod slip39;
 
 pub use bip39::BIP39Entropy;
 pub use ientropy::{EntropyError as RawEntropyError, EntropyInstance, IEntropy};
@@ -12,6 +13,7 @@ pub use ientropy::{EntropyError as RawEntropyError, EntropyInstance, IEntropy};
 pub use algorand::AlgorandEntropy;
 pub use electrum::{ElectrumV1Entropy, ElectrumV2Entropy};
 pub use monero::MoneroEntropy;
+pub use slip39::SLIP39Entropy;
 
 use crate::hdwallet::exceptions::EntropyError;
 
@@ -26,6 +28,7 @@ impl Entropies {
         map.insert("Electrum-V1", || Box::new(ElectrumV1Entropy));
         map.insert("Electrum-V2", || Box::new(ElectrumV2Entropy));
         map.insert("Monero", || Box::new(MoneroEntropy));
+        map.insert("SLIP39", || Box::new(SLIP39Entropy));
 
         map
     }

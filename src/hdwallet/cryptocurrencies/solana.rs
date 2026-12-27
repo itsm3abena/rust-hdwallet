@@ -71,12 +71,12 @@ impl Solana {
     pub const COIN_TYPE: u32 = coin_types::SOLANA;
     pub const ECC: &'static str = "SLIP10Ed25519ECC";
     pub const SUPPORT_BIP38: bool = false;
-    pub const DEFAULT_HD: &'static str = "BIP44";
+    pub const DEFAULT_HD: &'static str = "BIP32";
     pub const DEFAULT_PATH: &'static str = "m/44'/501'/0'/0'";
     pub const DEFAULT_ADDRESS: &'static str = "SOLANA";
-    pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39"];
+    pub const ENTROPIES: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "SLIP39"];
     pub const HDS: &'static [&'static str] = &["BIP32", "BIP44"];
     pub const ADDRESSES: &'static [&'static str] = &["SOLANA"];
     pub const SEMANTICS: &'static [&'static str] = &["p2pkh"];

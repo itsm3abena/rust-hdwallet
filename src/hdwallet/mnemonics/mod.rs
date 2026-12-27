@@ -3,6 +3,7 @@ pub mod bip39;
 pub mod electrum;
 pub mod imnemonic;
 pub mod monero;
+pub mod slip39;
 
 pub use algorand::{AlgorandMnemonic, AlgorandMnemonicLanguages, AlgorandMnemonicWords};
 pub use bip39::{BIP39Mnemonic, BIP39MnemonicLanguages, BIP39MnemonicWords};
@@ -15,6 +16,7 @@ pub use imnemonic::IMnemonic;
 pub use monero::{
     MoneroMnemonic, MoneroMnemonicLanguages, MoneroMnemonicWordCounts,
 };
+pub use slip39::{SLIP39Mnemonic, SLIP39MnemonicLanguages, SLIP39MnemonicWords, SLIP39Options};
 
 use crate::hdwallet::exceptions::MnemonicError;
 
@@ -28,13 +30,14 @@ impl Mnemonics {
             ElectrumV1Mnemonic::name(),
             ElectrumV2Mnemonic::name(),
             AlgorandMnemonic::name(),
+            SLIP39Mnemonic::name(),
         ]
     }
 
     pub fn is_mnemonic(name: &str) -> bool {
         matches!(
             name,
-            "BIP39" | "Monero" | "Electrum-V1" | "Electrum-V2" | "Algorand"
+            "BIP39" | "Monero" | "Electrum-V1" | "Electrum-V2" | "Algorand" | "SLIP39"
         )
     }
 

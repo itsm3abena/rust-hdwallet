@@ -1,42 +1,12 @@
 use regex::Regex;
 
-use crate::hdwallet::exceptions::{MnemonicError, SeedError};
+use crate::hdwallet::exceptions::SeedError;
 use crate::hdwallet::mnemonics::imnemonic::IMnemonic;
-use crate::hdwallet::mnemonics::monero::{MoneroMnemonic, MoneroMnemonicWordCounts, mnemonic::normalize_word};
+use crate::hdwallet::mnemonics::monero::{MoneroMnemonic, mnemonic::normalize_word};
 use crate::hdwallet::seeds::iseed::ISeed;
-use crate::hdwallet::utils::crc32_ieee;
 
 pub struct MoneroSeed {
     seed: String,
-}
-
-fn verify_checksum_words(words: &[String]) -> Result<(), MnemonicError> {
-    if !matches!(
-        words.len(),
-        MoneroMnemonicWordCounts::THIRTEEN | MoneroMnemonicWordCounts::TWENTY_FIVE
-    ) {
-        return Ok(());
-    }
-
-    let (_words_list, language) = MoneroMnemonic::find_language(words)?;
-    let prefix_len = *MoneroMnemonic::language_unique_prefix_lengths()
-        .get(language.as_str())
-        .ok_or_else(|| MnemonicError::simple("Unknown language for checksum"))?;
-
-    let data_words = &words[..words.len() - 1];
-    let prefixes: String = data_words
-        .iter()
-        .map(|w| w.chars().take(prefix_len).collect::<String>())
-        .collect();
-
-    let crc = crc32_ieee(prefixes.as_bytes()) as usize;
-    let index = crc % data_words.len();
-    let expected = &data_words[index];
-    if words.last().map(|w| w.as_str()) != Some(expected.as_str()) {
-        return Err(MnemonicError::simple("Invalid Monero mnemonic checksum"));
-    }
-
-    Ok(())
 }
 
 impl ISeed for MoneroSeed {
@@ -82,17 +52,6 @@ impl MoneroSeed {
                 None,
             ));
         }
-
-        if !MoneroMnemonic::is_valid(&words) {
-            return Err(SeedError::new(
-                &format!("Invalid {} mnemonic words", Self::name()),
-                None,
-                None,
-                None,
-            ));
-        }
-
-        verify_checksum_words(&words).map_err(|e| SeedError::new(&e.to_string(), None, None, None))?;
 
         let entropy = MoneroMnemonic::parse_phrase(phrase)
             .map_err(|e| SeedError::new(&e.to_string(), None, None, None))?;

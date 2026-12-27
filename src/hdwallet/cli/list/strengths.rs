@@ -2,7 +2,7 @@ use crate::hdwallet::entropies::Entropies;
 use crate::hdwallet::exceptions::Error;
 
 pub fn list_strengths() -> Result<String, Error> {
-    let clients = ["Algorand", "BIP39", "Electrum-V1", "Electrum-V2", "Monero"];
+    let clients = ["Algorand", "BIP39", "Electrum-V1", "Electrum-V2", "Monero", "SLIP39"];
     let mut blocks = Vec::new();
 
     for (index, client) in clients.iter().enumerate() {

@@ -31,6 +31,9 @@ pub struct CardanoHd {
     root_private: Option<KholawEd25519PrivateKey>,
     root_public: Option<KholawEd25519PublicKey>,
     root_chain_code: Option<[u8; COORD_BYTE_LEN]>,
+    root_depth: u8,
+    root_index: u32,
+    root_parent_fingerprint: [u8; 4],
     private_key: Option<KholawEd25519PrivateKey>,
     public_key: Option<KholawEd25519PublicKey>,
     chain_code: Option<[u8; COORD_BYTE_LEN]>,
@@ -61,6 +64,9 @@ impl CardanoHd {
             root_private: None,
             root_public: None,
             root_chain_code: None,
+            root_depth: 0,
+            root_index: 0,
+            root_parent_fingerprint: [0u8; 4],
             private_key: None,
             public_key: None,
             chain_code: None,
@@ -83,6 +89,7 @@ impl CardanoHd {
     }
 
     pub fn from_seed_bytes(&mut self, seed: &[u8], passphrase: Option<&str>) -> HdResult<()> {
+        self.clear_root();
         self.seed = Some(seed.to_vec());
         match self.cardano_type.as_str() {
             CardanoTypes::BYRON_ICARUS | CardanoTypes::SHELLEY_ICARUS => {
@@ -184,10 +191,10 @@ impl CardanoHd {
         let private = KholawEd25519PrivateKey::from_bytes(&bytes).map_err(|error| {
             Error::new("Invalid private key", Some(&error.to_string()), None, None)
         })?;
+        self.clear_root();
         self.private_key = Some(private.clone());
         self.public_key = Some(private.public_key());
         self.strict = false;
-        self.parent_fingerprint = [0u8; 4];
         self.update_fingerprint();
         Ok(())
     }
@@ -213,10 +220,10 @@ impl CardanoHd {
         let public = KholawEd25519PublicKey::from_bytes(&bytes).map_err(|error| {
             Error::new("Invalid public key", Some(&error.to_string()), None, None)
         })?;
+        self.clear_root();
         self.public_key = Some(public);
         self.private_key = None;
         self.strict = false;
-        self.parent_fingerprint = [0u8; 4];
         self.update_fingerprint();
         Ok(())
     }
@@ -271,17 +278,29 @@ impl CardanoHd {
         Ok(())
     }
 
-    fn reset_derived_to_root(&mut self) {
-        if let Some(root_private) = self.root_private.clone() {
-            self.private_key = Some(root_private.clone());
-            self.public_key = Some(root_private.public_key());
-        }
-        if let Some(root_chain_code) = self.root_chain_code {
-            self.chain_code = Some(root_chain_code);
-        }
+    /// Forgets the previous seed and root before another key is imported.
+    fn clear_root(&mut self) {
+        self.seed = None;
+        self.root_private = None;
+        self.root_public = None;
+        self.root_chain_code = None;
+        self.root_depth = 0;
+        self.root_index = 0;
+        self.root_parent_fingerprint = [0u8; 4];
+        self.chain_code = None;
+        self.path = None;
         self.depth = 0;
         self.index = 0;
         self.parent_fingerprint = [0u8; 4];
+    }
+
+    fn reset_derived_to_root(&mut self) {
+        self.private_key = self.root_private.clone();
+        self.public_key = self.root_public.clone();
+        self.chain_code = self.root_chain_code;
+        self.depth = self.root_depth;
+        self.index = self.root_index;
+        self.parent_fingerprint = self.root_parent_fingerprint;
         self.update_fingerprint();
         self.path = Some("m".to_string());
     }
@@ -324,17 +343,13 @@ impl CardanoHd {
             Error::new("Invalid extended public key", Some(&error.to_string()), None, None)
         })?;
 
-        self.root_public = Some(public.clone());
+        self.clear_root();
+        self.root_public = Some(public);
         self.root_chain_code = Some(parts.chain_code);
-        self.root_private = None;
-        self.public_key = Some(public);
-        self.private_key = None;
-        self.chain_code = Some(parts.chain_code);
-        self.depth = parts.depth;
-        self.index = parts.index;
-        self.parent_fingerprint = parts.parent_fingerprint;
-        self.update_fingerprint();
-        self.path = Some("m".to_string());
+        self.root_depth = parts.depth;
+        self.root_index = parts.index;
+        self.root_parent_fingerprint = parts.parent_fingerprint;
+        self.reset_derived_to_root();
         self.strict = is_root_extended_key(xpublic_key, encoded)?;
         Ok(())
     }
@@ -354,17 +369,14 @@ impl CardanoHd {
         })?;
         let public = private.public_key();
 
-        self.root_private = Some(private.clone());
-        self.root_public = Some(public.clone());
+        self.clear_root();
+        self.root_private = Some(private);
+        self.root_public = Some(public);
         self.root_chain_code = Some(parts.chain_code);
-        self.private_key = Some(private);
-        self.public_key = Some(public);
-        self.chain_code = Some(parts.chain_code);
-        self.depth = parts.depth;
-        self.index = parts.index;
-        self.parent_fingerprint = parts.parent_fingerprint;
-        self.update_fingerprint();
-        self.path = Some("m".to_string());
+        self.root_depth = parts.depth;
+        self.root_index = parts.index;
+        self.root_parent_fingerprint = parts.parent_fingerprint;
+        self.reset_derived_to_root();
         self.strict = is_root_extended_key(xprivate_key, encoded)?;
         Ok(())
     }
@@ -380,10 +392,10 @@ impl CardanoHd {
         } else {
             self.chain_code?
         };
-        let depth = if root { 0 } else { self.depth };
-        let index = if root { 0 } else { self.index };
+        let depth = if root { self.root_depth } else { self.depth };
+        let index = if root { self.root_index } else { self.index };
         let parent_fingerprint = if root {
-            [0u8; 4]
+            self.root_parent_fingerprint
         } else {
             self.parent_fingerprint
         };
@@ -412,10 +424,10 @@ impl CardanoHd {
         } else {
             self.chain_code?
         };
-        let depth = if root { 0 } else { self.depth };
-        let index = if root { 0 } else { self.index };
+        let depth = if root { self.root_depth } else { self.depth };
+        let index = if root { self.root_index } else { self.index };
         let parent_fingerprint = if root {
-            [0u8; 4]
+            self.root_parent_fingerprint
         } else {
             self.parent_fingerprint
         };
@@ -432,6 +444,9 @@ impl CardanoHd {
     }
 
     pub fn derive_path(&mut self, path: &str) -> HdResult<()> {
+        if self.is_leaf_import() {
+            return Err(Error::new("A key without a chain code can't be derived", None, None, None));
+        }
         self.reset_derived_to_root();
         let indexes = path_to_indexes(path).map_err(|error| {
             Error::new("Invalid derivation path", Some(&error), None, None)
@@ -657,6 +672,10 @@ impl Ihd for CardanoHd {
 
     fn update_derivation(&mut self, derivation: &str) -> HdResult<()> {
         self.derive_path(derivation)
+    }
+
+    fn clean_derivation(&mut self) -> HdResult<()> {
+        self.derive_path("m")
     }
 
     fn seed_hex(&self) -> Option<String> {

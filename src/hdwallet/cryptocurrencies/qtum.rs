@@ -12,7 +12,7 @@ impl Mainnet {
     pub const NAME: &'static str = "mainnet";
     pub const PUBLIC_KEY_ADDRESS_PREFIX: u32 = 0x3a;
     pub const SCRIPT_ADDRESS_PREFIX: u32 = 0x32;
-    pub const HRP: &'static str = "qc1";
+    pub const HRP: &'static str = "qc";
     pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x01, 0x00, 0x00]);
     pub const WIF_PREFIX: u8 = 0x80;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
@@ -61,7 +61,7 @@ impl Testnet {
     pub const NAME: &'static str = "testnet";
     pub const PUBLIC_KEY_ADDRESS_PREFIX: u32 = 0x78;
     pub const SCRIPT_ADDRESS_PREFIX: u32 = 0x6e;
-    pub const HRP: &'static str = "tq1";
+    pub const HRP: &'static str = "tq";
     pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x01, 0x00, 0x00]);
     pub const WIF_PREFIX: u8 = 0xef;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
@@ -125,9 +125,9 @@ impl Qtum {
     pub const DEFAULT_HD: &'static str = "BIP44";
     pub const DEFAULT_PATH: &'static str = "m/44'/2301'/0'/0/0";
     pub const DEFAULT_ADDRESS: &'static str = "P2PKH";
-    pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39"];
+    pub const ENTROPIES: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "SLIP39"];
     pub const HDS: &'static [&'static str] = &[
         "BIP32",
         "BIP44",

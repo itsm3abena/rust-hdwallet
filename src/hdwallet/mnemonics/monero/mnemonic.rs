@@ -107,7 +107,7 @@ impl MoneroMnemonic {
             (MoneroMnemonicLanguages::FRENCH, 4),
             (MoneroMnemonicLanguages::GERMAN, 4),
             (MoneroMnemonicLanguages::ITALIAN, 4),
-            (MoneroMnemonicLanguages::JAPANESE, 4),
+            (MoneroMnemonicLanguages::JAPANESE, 3),
             (MoneroMnemonicLanguages::PORTUGUESE, 4),
             (MoneroMnemonicLanguages::SPANISH, 4),
             (MoneroMnemonicLanguages::RUSSIAN, 4),
@@ -198,25 +198,40 @@ impl MoneroMnemonic {
         }
 
         if checksum {
-            let prefix_len = *Self::language_unique_prefix_lengths()
-                .get(language)
-                .ok_or_else(|| MnemonicError::simple("Unknown language for checksum"))?;
-
-            let prefixes: String = mnemonic
-                .iter()
-                .map(|w| w.chars().take(prefix_len).collect::<String>())
-                .collect();
-
-            let crc = crc32_ieee(prefixes.as_bytes()) as usize;
-            let index = crc % mnemonic.len();
-            let checksum_word = mnemonic[index].clone();
-            mnemonic.push(checksum_word);
+            mnemonic.push(Self::checksum_word(&mnemonic, language)?);
         }
 
         Ok(Self {
             words: mnemonic,
             language: language.to_string(),
         })
+    }
+
+    /// Finds the checksum word of normalized mnemonic words, one of the given words.
+    ///
+    /// Monero hashes the unique prefixes of the words as they are written in its word list, composed
+    /// (NFC) and with capital letters (German), not of the normalized words used for the lookup.
+    pub fn checksum_word(words: &[String], language: &str) -> Result<String, MnemonicError> {
+        let prefix_len = *Self::language_unique_prefix_lengths()
+            .get(language)
+            .ok_or_else(|| MnemonicError::simple("Unknown language for checksum"))?;
+        let original_words: HashMap<String, String> =
+            parse_wordlist_text(Self::wordlist_embedded(language)?)
+                .into_iter()
+                .map(|word| (normalize_word(&word), word))
+                .collect();
+
+        let mut prefixes = String::new();
+        for word in words {
+            let original = original_words
+                .get(word)
+                .ok_or_else(|| MnemonicError::simple("Unknown Monero mnemonic word"))?;
+            prefixes.extend(original.nfc().take(prefix_len));
+        }
+        let index = (crc32_ieee(prefixes.as_bytes()) as usize)
+            .checked_rem(words.len())
+            .ok_or_else(|| MnemonicError::simple("Invalid mnemonic words"))?;
+        Ok(words[index].clone())
     }
 
     pub fn parse_phrase(phrase: &str) -> Result<Vec<u8>, MnemonicError> {
@@ -229,11 +244,21 @@ impl MoneroMnemonic {
             return Err(MnemonicError::simple("Invalid mnemonic words"));
         }
 
-        let (words_list, _) = Self::find_language(&words)?;
+        let (words_list, language) = Self::find_language(&words)?;
 
         let data_words: &[String] = match words.len() {
             MoneroMnemonicWordCounts::THIRTEEN | MoneroMnemonicWordCounts::TWENTY_FIVE => {
-                &words[..words.len() - 1]
+                let (checksum_word, data_words) = words.split_last().expect("checked length");
+                let expected = Self::checksum_word(data_words, &language)?;
+                if *checksum_word != expected {
+                    return Err(MnemonicError::new(
+                        "Invalid Monero mnemonic checksum",
+                        None,
+                        Some(&expected),
+                        Some(checksum_word),
+                    ));
+                }
+                data_words
             }
             MoneroMnemonicWordCounts::TWELVE | MoneroMnemonicWordCounts::TWENTY_FOUR => &words,
             _ => {
@@ -248,7 +273,8 @@ impl MoneroMnemonic {
         let mut entropy: Vec<u8> = Vec::new();
 
         for chunk in data_words.chunks(3) {
-            let bytes = words_to_bytes_chunk_le(&chunk[0], &chunk[1], &chunk[2], &words_list);
+            let bytes = words_to_bytes_chunk_le(&chunk[0], &chunk[1], &chunk[2], &words_list)
+                .ok_or_else(|| MnemonicError::simple("Mnemonic words are out of range"))?;
             entropy.extend(bytes);
         }
 

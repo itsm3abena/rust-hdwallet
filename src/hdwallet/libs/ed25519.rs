@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use curve25519_dalek::constants::ED25519_BASEPOINT_COMPRESSED;
 use curve25519_dalek::edwards::{CompressedEdwardsY, EdwardsPoint};
 use curve25519_dalek::scalar::Scalar;
+use curve25519_dalek::traits::IsIdentity;
 use num_bigint::BigUint;
 use num_traits::{One, Zero};
 use thiserror::Error;
@@ -319,6 +320,20 @@ pub fn point_is_on_curve_xy(x: &BigUint, y: &BigUint) -> bool {
     let lhs = mod_sub(&mod_sub(&mod_mul(&y, &y, q), &mod_mul(&x, &x, q), q), &BigUint::one(), q);
     let rhs = mod_mul(&mod_mul(&mod_mul(&mod_mul(&d, &x, q), &x, q), &y, q), &y, q);
     lhs == rhs
+}
+
+/// On the curve, canonically encoded, in the prime-order subgroup and not of small order, like
+/// `crypto_core_ed25519_is_valid_point` of libsodium.
+pub fn point_is_valid(point_bytes: &[u8]) -> Result<bool, Ed25519Error> {
+    if !point_is_on_curve_bytes(point_bytes)? {
+        return Ok(false);
+    }
+    let Ok(point) = edwards_from_point_bytes(point_bytes) else {
+        return Ok(false);
+    };
+    let is_canonical = point_is_decoded_bytes(point_bytes)
+        || point.compress().as_bytes().as_slice() == point_bytes;
+    Ok(is_canonical && !point.is_identity() && point.is_torsion_free())
 }
 
 pub fn point_is_on_curve_bytes(point_bytes: &[u8]) -> Result<bool, Ed25519Error> {

@@ -12,7 +12,7 @@ impl Mainnet {
     pub const NAME: &'static str = "mainnet";
     pub const PUBLIC_KEY_ADDRESS_PREFIX: u32 = 0x34;
     pub const SCRIPT_ADDRESS_PREFIX: u32 = 0x0d;
-    pub const WIF_PREFIX: u8 = 0x80;
+    pub const WIF_PREFIX: u8 = 0xb4;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
         ("P2PKH", 0x0488ade4),
         ("P2SH", 0x0488ade4),
@@ -60,9 +60,9 @@ impl Namecoin {
     pub const DEFAULT_HD: &'static str = "BIP44";
     pub const DEFAULT_PATH: &'static str = "m/44'/7'/0'/0/0";
     pub const DEFAULT_ADDRESS: &'static str = "P2PKH";
-    pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39"];
+    pub const ENTROPIES: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "SLIP39"];
     pub const HDS: &'static [&'static str] = &["BIP32", "BIP44"];
     pub const ADDRESSES: &'static [&'static str] = &["P2PKH", "P2SH"];
     pub const SEMANTICS: &'static [&'static str] = &["p2pkh", "p2sh"];

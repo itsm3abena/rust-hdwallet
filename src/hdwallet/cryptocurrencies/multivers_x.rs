@@ -54,9 +54,9 @@ impl MultiversX {
     pub const DEFAULT_HD: &'static str = "BIP44";
     pub const DEFAULT_PATH: &'static str = "m/44'/508'/0'/0/0";
     pub const DEFAULT_ADDRESS: &'static str = "MULTIVERSX";
-    pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39"];
+    pub const ENTROPIES: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "SLIP39"];
     pub const HDS: &'static [&'static str] = &["BIP32", "BIP44"];
     pub const ADDRESSES: &'static [&'static str] = &["MULTIVERSX"];
     pub const SEMANTICS: &'static [&'static str] = &["p2pkh"];

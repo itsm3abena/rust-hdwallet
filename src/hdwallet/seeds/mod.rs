@@ -4,6 +4,7 @@ pub mod cardano;
 pub mod electrum;
 pub mod iseed;
 pub mod monero;
+pub mod slip39;
 pub mod substrate;
 
 pub use algorand::AlgorandSeed;
@@ -12,6 +13,7 @@ pub use cardano::{CardanoSeed, CardanoTypes};
 pub use electrum::{ElectrumV1Seed, ElectrumV2Seed};
 pub use iseed::ISeed;
 pub use monero::MoneroSeed;
+pub use slip39::SLIP39Seed;
 pub use substrate::SubstrateSeed;
 
 use crate::hdwallet::exceptions::SeedError;
@@ -27,6 +29,7 @@ impl Seeds {
             ElectrumV1Seed::name(),
             ElectrumV2Seed::name(),
             MoneroSeed::name(),
+            SLIP39Seed::name(),
             SubstrateSeed::name(),
         ]
     }
@@ -61,6 +64,7 @@ impl Seeds {
             "Electrum-V1" => ElectrumV1Seed::from_mnemonic_phrase(mnemonic),
             "Monero" => MoneroSeed::from_mnemonic_phrase(mnemonic),
             "Algorand" => AlgorandSeed::from_mnemonic_str(mnemonic),
+            "SLIP39" => SLIP39Seed::from_mnemonic_with_passphrase(mnemonic, passphrase),
             "Substrate" => SubstrateSeed::from_mnemonic_with_passphrase(mnemonic, passphrase),
             other => Err(SeedError::new(
                 "Wrong seed client",

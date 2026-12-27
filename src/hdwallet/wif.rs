@@ -10,6 +10,8 @@ pub enum WIFError {
     InvalidKeyLength { expected: usize, got: usize },
     #[error("Invalid WIF prefix: expected {expected:?}, got {got:?}")]
     InvalidPrefix { expected: Vec<u8>, got: Vec<u8> },
+    #[error("Invalid WIF checksum: expected {expected}, got {got}")]
+    InvalidChecksum { expected: String, got: String },
     #[error("Invalid WIF string")]
     InvalidWIF,
     #[error("Invalid WIF type: {got}, expected one of {expected:?}")]
@@ -55,6 +57,10 @@ pub fn encode_wif(private_key: &[u8], wif_prefix: u8) -> Result<(String, String)
 pub fn decode_wif(wif: &str, wif_prefix: u8) -> Result<(Vec<u8>, String, Vec<u8>), WIFError> {
     let raw = wif.from_base58().map_err(|_| WIFError::InvalidWIF)?;
 
+    // Prefix and checksum
+    if raw.len() < 5 {
+        return Err(WIFError::InvalidWIF);
+    }
     if raw[0] != wif_prefix {
         return Err(WIFError::InvalidPrefix { expected: vec![wif_prefix], got: vec![raw[0]] });
     }
@@ -63,6 +69,14 @@ pub fn decode_wif(wif: &str, wif_prefix: u8) -> Result<(Vec<u8>, String, Vec<u8>
     let raw_without_prefix = &raw[prefix_len..];
     let checksum = &raw_without_prefix[raw_without_prefix.len() - 4..];
     let mut private_key = raw_without_prefix[..raw_without_prefix.len() - 4].to_vec();
+
+    let checksum_expected = get_checksum(&raw[..raw.len() - 4]);
+    if checksum != checksum_expected {
+        return Err(WIFError::InvalidChecksum {
+            expected: bytes_to_string(&checksum_expected),
+            got: bytes_to_string(checksum),
+        });
+    }
 
     let mut wif_type = "wif".to_string();
     if private_key.len() == 33 && private_key[32] == SLIP10_SECP256K1_PRIVATE_KEY_COMPRESSED_PREFIX {

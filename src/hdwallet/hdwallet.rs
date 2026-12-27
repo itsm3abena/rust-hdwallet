@@ -29,7 +29,7 @@ use crate::hdwallet::hds::substrate::{SubstrateHd, ECC_NAME as SR25519};
 use crate::hdwallet::hds::Hds;
 use crate::hdwallet::mnemonics::{
     AlgorandMnemonic, BIP39Mnemonic, ElectrumV1Mnemonic, ElectrumV2Mnemonic, IMnemonic,
-    Mnemonics, MoneroMnemonic,
+    Mnemonics, MoneroMnemonic, SLIP39Mnemonic, SLIP39Options,
 };
 use crate::hdwallet::seeds::{ElectrumV2Seed, Seeds};
 
@@ -196,14 +196,6 @@ impl HDWallet {
         let entropy_bytes = hex::decode(entropy.trim()).map_err(|error| {
             Error::new("Invalid entropy hex", Some(&error.to_string()), None, None)
         })?;
-        self.strength = Some(if client == "Electrum-V2" {
-            IEntropy::strength_bits_from_hex(&ElectrumV2Entropy, &hex::encode(&entropy_bytes))
-                .unwrap_or(entropy_bytes.len() * 8)
-        } else {
-            entropy_bytes.len() * 8
-        });
-        self.entropy = Some(hex::encode(&entropy_bytes));
-
         let mnemonic = match client {
             "Electrum-V2" => ElectrumV2Mnemonic::from_entropy_with_legacy(
                 &hex::encode(&entropy_bytes),
@@ -227,6 +219,14 @@ impl HDWallet {
                 .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
             "Algorand" => AlgorandMnemonic::from_entropy(&entropy_bytes, &self.language)
                 .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
+            // A single share, from_mnemonic decrypts it with the same passphrase
+            "SLIP39" => SLIP39Mnemonic::from_entropy_with_options(
+                &entropy_bytes,
+                &SLIP39Options {
+                    passphrase: self.passphrase.clone().unwrap_or_default(),
+                    ..Default::default()
+                },
+            )?,
             other => {
                 return Err(Error::new(
                     "Wrong entropy client",
@@ -279,6 +279,10 @@ impl HDWallet {
                 .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
             "Algorand" => AlgorandMnemonic::decode(&words)
                 .map_err(|error| Error::new(&error.to_string(), None, None, None))?,
+            "SLIP39" => SLIP39Mnemonic::decode_with_passphrase(
+                mnemonic,
+                self.passphrase.as_deref().unwrap_or_default(),
+            )?,
             other => {
                 return Err(Error::new(
                     "Wrong mnemonic client",
@@ -288,15 +292,6 @@ impl HDWallet {
                 ));
             }
         };
-
-        self.entropy = Some(hex::encode(&entropy_bytes));
-        self.strength = Some(if client == "Electrum-V2" {
-            IEntropy::strength_bits_from_hex(&ElectrumV2Entropy, &hex::encode(&entropy_bytes))
-                .unwrap_or(entropy_bytes.len() * 8)
-        } else {
-            entropy_bytes.len() * 8
-        });
-        self.mnemonic = Some(mnemonic.to_string());
 
         let seed_client = match self.hd.as_str() {
             "Cardano" => "Cardano",
@@ -321,16 +316,41 @@ impl HDWallet {
         }
         .map_err(|error| Error::new(&error.to_string(), None, None, None))?;
 
-        self.from_seed_hex(&seed_hex)
+        self.from_seed_hex(&seed_hex)?;
+        self.entropy = Some(hex::encode(&entropy_bytes));
+        self.strength = Some(if client == "Electrum-V2" {
+            IEntropy::strength_bits_from_hex(&ElectrumV2Entropy, &hex::encode(&entropy_bytes))
+                .unwrap_or(entropy_bytes.len() * 8)
+        } else {
+            entropy_bytes.len() * 8
+        });
+        self.mnemonic = Some(if client == "SLIP39" {
+            SLIP39Mnemonic::normalize(mnemonic).join("\n")
+        } else {
+            mnemonic.to_string()
+        });
+        Ok(())
+    }
+
+    /// Loads a new master key source and forgets everything known about the previous one.
+    fn set_backend(&mut self, backend: HdBackend) {
+        self.entropy = None;
+        self.strength = None;
+        self.mnemonic = None;
+        self.seed_hex = None;
+        self.derivation = None;
+        self.derivation_name = None;
+        self.backend = Some(backend);
     }
 
     pub fn from_seed_hex(&mut self, seed_hex: &str) -> Result<(), Error> {
         let seed_bytes = hex::decode(seed_hex.trim()).map_err(|error| {
             Error::new("Invalid seed hex", Some(&error.to_string()), None, None)
         })?;
-        self.seed_hex = Some(seed_hex.to_string());
 
-        self.backend = Some(self.backend_from_seed(&seed_bytes)?);
+        let backend = self.backend_from_seed(&seed_bytes)?;
+        self.set_backend(backend);
+        self.seed_hex = Some(seed_hex.to_string());
         if self.cryptocurrency.name == "Ton" {
             let derivation = CustomDerivation::new(Some(self.cryptocurrency.default_path), None)
                 .map_err(map_derivation_error)?;
@@ -367,19 +387,19 @@ impl HDWallet {
                 let mut hd = CardanoHd::new(&self.cardano_type, self.network.name)?;
                 self.configure_cardano_hd(&mut hd)?;
                 hd.from_xprivate_key(xprivate_key, encoded, strict)?;
-                self.backend = Some(HdBackend::Cardano(hd));
+                self.set_backend(HdBackend::Cardano(hd));
                 Ok(())
             }
             "Algorand" => {
                 let mut hd = AlgorandHd::from_seed_bytes(&[0u8; 32])?;
                 hd.from_xprivate_key(xprivate_key, encoded, strict)?;
-                self.backend = Some(HdBackend::Algorand(hd));
+                self.set_backend(HdBackend::Algorand(hd));
                 Ok(())
             }
             _ => {
                 let mut bip32 = self.new_bip32_backend(strict)?;
                 bip32.from_xprivate_key(xprivate_key, encoded, strict)?;
-                self.backend = Some(HdBackend::Bip32(bip32));
+                self.set_backend(HdBackend::Bip32(bip32));
                 Ok(())
             }
         }
@@ -424,19 +444,19 @@ impl HDWallet {
                 let mut hd = CardanoHd::new(&self.cardano_type, self.network.name)?;
                 self.configure_cardano_hd(&mut hd)?;
                 hd.from_xpublic_key(xpublic_key, encoded, strict)?;
-                self.backend = Some(HdBackend::Cardano(hd));
+                self.set_backend(HdBackend::Cardano(hd));
                 Ok(())
             }
             "Algorand" => {
                 let mut hd = AlgorandHd::from_seed_bytes(&[0u8; 32])?;
                 hd.from_xpublic_key(xpublic_key, encoded, strict)?;
-                self.backend = Some(HdBackend::Algorand(hd));
+                self.set_backend(HdBackend::Algorand(hd));
                 Ok(())
             }
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
                 let mut bip32 = self.new_bip32_backend(strict)?;
                 bip32.from_xpublic_key(xpublic_key, encoded, strict)?;
-                self.backend = Some(HdBackend::Bip32(bip32));
+                self.set_backend(HdBackend::Bip32(bip32));
                 Ok(())
             }
             other => Err(Error::new(
@@ -453,30 +473,30 @@ impl HDWallet {
             "Electrum-V1" => {
                 let mut hd = ElectrumV1Hd::new(&self.public_key_type, self.network.wif_prefix)?;
                 hd.from_private_key(private_key)?;
-                self.backend = Some(HdBackend::ElectrumV1(hd));
+                self.set_backend(HdBackend::ElectrumV1(hd));
                 Ok(())
             }
             "Monero" => {
                 let mut hd = MoneroHd::new(self.network.name)?;
                 hd.from_private_key(private_key)?;
-                self.backend = Some(HdBackend::Monero(hd));
+                self.set_backend(HdBackend::Monero(hd));
                 Ok(())
             }
             "Cardano" => {
                 let mut hd = CardanoHd::new(&self.cardano_type, self.network.name)?;
                 self.configure_cardano_hd(&mut hd)?;
                 hd.from_private_key_hex(private_key)?;
-                self.backend = Some(HdBackend::Cardano(hd));
+                self.set_backend(HdBackend::Cardano(hd));
                 Ok(())
             }
             "Algorand" => {
                 let mut hd = AlgorandHd::from_seed_bytes(&[0u8; 32])?;
                 hd.from_private_key_hex(private_key)?;
-                self.backend = Some(HdBackend::Algorand(hd));
+                self.set_backend(HdBackend::Algorand(hd));
                 Ok(())
             }
             "Substrate" => {
-                self.backend = Some(HdBackend::Substrate(SubstrateHd::from_private_key_hex(
+                self.set_backend(HdBackend::Substrate(SubstrateHd::from_private_key_hex(
                     private_key,
                 )?));
                 Ok(())
@@ -484,7 +504,7 @@ impl HDWallet {
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
                 let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_private_key(private_key)?;
-                self.backend = Some(HdBackend::Bip32(bip32));
+                self.set_backend(HdBackend::Bip32(bip32));
                 Ok(())
             }
             other => Err(Error::new(
@@ -501,13 +521,13 @@ impl HDWallet {
             "Electrum-V1" => {
                 let mut hd = ElectrumV1Hd::new(&self.public_key_type, self.network.wif_prefix)?;
                 hd.from_wif(wif)?;
-                self.backend = Some(HdBackend::ElectrumV1(hd));
+                self.set_backend(HdBackend::ElectrumV1(hd));
                 Ok(())
             }
             other if self.uses_bip32_hd() || other == "Electrum-V2" => {
                 let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_wif(wif)?;
-                self.backend = Some(HdBackend::Bip32(bip32));
+                self.set_backend(HdBackend::Bip32(bip32));
                 Ok(())
             }
             other => Err(Error::new(
@@ -524,18 +544,18 @@ impl HDWallet {
             "Electrum-V1" => {
                 let mut hd = ElectrumV1Hd::new(&self.public_key_type, self.network.wif_prefix)?;
                 hd.from_public_key_hex(public_key)?;
-                self.backend = Some(HdBackend::ElectrumV1(hd));
+                self.set_backend(HdBackend::ElectrumV1(hd));
                 Ok(())
             }
             "Cardano" => {
                 let mut hd = CardanoHd::new(&self.cardano_type, self.network.name)?;
                 self.configure_cardano_hd(&mut hd)?;
                 hd.from_public_key_hex(public_key)?;
-                self.backend = Some(HdBackend::Cardano(hd));
+                self.set_backend(HdBackend::Cardano(hd));
                 Ok(())
             }
             "Substrate" => {
-                self.backend = Some(HdBackend::Substrate(SubstrateHd::from_public_key_hex(
+                self.set_backend(HdBackend::Substrate(SubstrateHd::from_public_key_hex(
                     public_key,
                 )?));
                 Ok(())
@@ -543,7 +563,7 @@ impl HDWallet {
             hd if self.uses_bip32_hd() || hd == "Electrum-V2" => {
                 let mut bip32 = self.new_bip32_backend(self.strict)?;
                 bip32.from_public_key(public_key)?;
-                self.backend = Some(HdBackend::Bip32(bip32));
+                self.set_backend(HdBackend::Bip32(bip32));
                 Ok(())
             }
             other => Err(Error::new(
@@ -560,7 +580,7 @@ impl HDWallet {
             "Monero" => {
                 let mut hd = MoneroHd::new(self.network.name)?;
                 hd.from_spend_private_key(spend_private_key)?;
-                self.backend = Some(HdBackend::Monero(hd));
+                self.set_backend(HdBackend::Monero(hd));
                 Ok(())
             }
             other => Err(Error::new(
@@ -583,7 +603,7 @@ impl HDWallet {
             "Monero" => {
                 let mut hd = MoneroHd::new(self.network.name)?;
                 hd.from_watch_only(view_private_key, spend_public_key)?;
-                self.backend = Some(HdBackend::Monero(hd));
+                self.set_backend(HdBackend::Monero(hd));
                 Ok(())
             }
             other => Err(Error::new(

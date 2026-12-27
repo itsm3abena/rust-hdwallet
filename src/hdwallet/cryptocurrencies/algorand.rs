@@ -72,9 +72,9 @@ impl Algorand {
     pub const DEFAULT_HD: &'static str = "Algorand";
     pub const DEFAULT_PATH: &'static str = "m/44'/283'/0'/0/0";
     pub const DEFAULT_ADDRESS: &'static str = "ALGORAND";
-    pub const ENTROPIES: &'static [&'static str] = &["Algorand", "BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["Algorand", "BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["Algorand", "BIP39"];
+    pub const ENTROPIES: &'static [&'static str] = &["Algorand", "BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["Algorand", "BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["Algorand", "BIP39", "SLIP39"];
     pub const HDS: &'static [&'static str] = &["Algorand", "BIP32", "BIP44"];
     pub const ADDRESSES: &'static [&'static str] = &["ALGORAND"];
     pub const SEMANTICS: &'static [&'static str] = &["p2pkh"];

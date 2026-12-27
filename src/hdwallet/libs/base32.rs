@@ -42,7 +42,12 @@ pub fn decode(data: &str, custom_alphabet: Option<&str>) -> Result<String, Base3
     let bytes = BASE32
         .decode(data_decode.as_bytes())
         .map_err(|_| Base32Error::Invalid)?;
-    Ok(hex::encode(bytes))
+    let decoded = hex::encode(bytes);
+    // Characters outside the custom alphabet were read as RFC 4648 digits
+    if data.trim_end_matches('=') != encode_no_padding(&decoded, custom_alphabet)? {
+        return Err(Base32Error::Invalid);
+    }
+    Ok(decoded)
 }
 
 pub fn encode(data: &str, custom_alphabet: Option<&str>) -> Result<String, Base32Error> {
@@ -82,6 +87,21 @@ mod tests {
         let enc = encode(hex_in, Some(custom)).unwrap();
         let dec = decode(&enc, Some(custom)).unwrap();
         assert_eq!(dec, hex_in);
+    }
+
+    #[test]
+    fn rejects_non_canonical() {
+        let nano = "13456789abcdefghijkmnopqrstuwxyz";
+        for length in 1..=40u8 {
+            let data = hex::encode((0..length).collect::<Vec<u8>>());
+            for alphabet in [None, Some(nano)] {
+                let padded = encode(&data, alphabet).unwrap();
+                assert_eq!(decode(&padded, alphabet).unwrap(), data);
+                assert_eq!(decode(padded.trim_end_matches('='), alphabet).unwrap(), data);
+            }
+        }
+        assert!(decode("MZ", None).is_err()); // "MY" with a non-zero trailing bit
+        assert!(decode(&encode("deadbeef", Some(nano)).unwrap().to_uppercase(), Some(nano)).is_err());
     }
 
     #[test]

@@ -40,7 +40,7 @@ pub fn serialize(
     Ok(if encoded {
         crate::hdwallet::libs::base58::check_encode(&raw, None)
     } else {
-        String::from_utf8(raw)?
+        hex::encode(raw)
     })
 }
 
@@ -50,7 +50,7 @@ pub fn deserialize(key: &str, encoded: bool) -> Result<([u8;4], u8, [u8;4], u32,
             Box::new(ExtendedKeyError("Invalid extended(x) key".into())) as Box<dyn Error>
         })?
     } else {
-        key.as_bytes().to_vec()
+        hex::decode(key).map_err(|_| ExtendedKeyError("Invalid extended(x) key".into()))?
     };
 
     if raw.len() < 78 {

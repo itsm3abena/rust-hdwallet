@@ -8,7 +8,7 @@ use crate::hdwallet::mnemonics::{
 };
 use crate::hdwallet::seeds::{
     AlgorandSeed, BIP39Seed, CardanoSeed, CardanoTypes, ElectrumV1Seed, ElectrumV2Seed, ISeed,
-    MoneroSeed,
+    MoneroSeed, SLIP39Seed,
 };
 
 #[derive(Args, Clone, Debug)]
@@ -54,6 +54,7 @@ fn seed_names() -> Vec<&'static str> {
         ElectrumV1Seed::name(),
         ElectrumV2Seed::name(),
         MoneroSeed::name(),
+        SLIP39Seed::name(),
     ]
 }
 
@@ -98,6 +99,9 @@ pub fn generate_seed(args: GenerateSeedArgs) -> Result<String, SeedError> {
         "Electrum-V1" => ElectrumV1Seed::from_mnemonic_phrase(mnemonic)?,
         "Monero" => MoneroSeed::from_mnemonic_phrase(mnemonic)?,
         "Algorand" => AlgorandSeed::from_mnemonic_str(mnemonic)?,
+        "SLIP39" => {
+            SLIP39Seed::from_mnemonic_with_passphrase(mnemonic, args.passphrase.as_deref())?
+        }
         other => {
             return Err(SeedError::new(
                 "Wrong seed client",
@@ -158,6 +162,8 @@ fn validate_mnemonic(
         "Electrum-V1" => ElectrumV1Mnemonic::is_valid_phrase(mnemonic, None, None),
         "Monero" => MoneroMnemonic::parse_phrase(mnemonic).is_ok(),
         "Algorand" => AlgorandMnemonic::decode(&words).is_ok(),
+        // Its recovery below tells what is wrong with the shares
+        "SLIP39" => true,
         other => {
             return Err(SeedError::new(
                 "Wrong seed client",

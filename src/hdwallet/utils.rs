@@ -296,18 +296,19 @@ pub fn bytes_chunk_to_words_le(chunk: &[u8], words_list: &[String]) -> Vec<Strin
     ]
 }
 
-pub fn words_to_bytes_chunk_le(word1: &str, word2: &str, word3: &str, words_list: &[String]) -> Vec<u8> {
-    let len = words_list.len() as u32;
+pub fn words_to_bytes_chunk_le(word1: &str, word2: &str, word3: &str, words_list: &[String]) -> Option<Vec<u8>> {
+    let len = words_list.len() as u64;
     let idx: HashMap<_, _> = words_list
         .iter()
         .enumerate()
-        .map(|(i, w)| (w.as_str(), i as u32))
+        .map(|(i, w)| (w.as_str(), i as u64))
         .collect();
-    let i1 = *idx.get(word1).expect("word1");
-    let i2 = *idx.get(word2).expect("word2");
-    let i3 = *idx.get(word3).expect("word3");
+    let i1 = *idx.get(word1)?;
+    let i2 = *idx.get(word2)?;
+    let i3 = *idx.get(word3)?;
     let chunk_val = i1 + len * ((i2 + len - i1) % len) + len * len * ((i3 + len - i2) % len);
-    chunk_val.to_le_bytes().to_vec()
+    // Three words can encode more than the 2^32 values of a chunk
+    Some(u32::try_from(chunk_val).ok()?.to_le_bytes().to_vec())
 }
 
 /// Python `convert_bits` parity (LSB-first accumulator).

@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use crate::hdwallet::libs::ed25519::{point_is_on_curve_bytes, Ed25519Error, COORD_BYTE_LEN};
+use crate::hdwallet::libs::ed25519::{point_is_valid, Ed25519Error, COORD_BYTE_LEN};
 
 use crate::hdwallet::eccs::EccsError;
 use crate::hdwallet::eccs::ipublic_key::IPublicKey;
@@ -62,7 +62,7 @@ impl<V: Ed25519Variant> IPublicKey for Slip10Ed25519PublicKey<V> {
         } else {
             bytes
         };
-        if body.len() != COORD_BYTE_LEN || !point_is_on_curve_bytes(body).map_err(map_ed)? {
+        if body.len() != COORD_BYTE_LEN || !point_is_valid(body).map_err(map_ed)? {
             return Err(EccsError::InvalidEd25519);
         }
         Ok(Self {

@@ -140,3 +140,25 @@ fn test_monero_mnemonics() {
         "Wrong entropy strength",
     );
 }
+
+#[test]
+fn test_monero_rejects_a_wrong_checksum() {
+    for language in MoneroMnemonic::languages() {
+        let mnemonic = MoneroMnemonic::from_entropy_with_checksum(&[3; 32], language, true).unwrap();
+        let mut words = MoneroMnemonic::normalize(&mnemonic.mnemonic());
+        assert!(MoneroMnemonic::is_valid(&words), "{language}");
+        let other = words[..24].iter().find(|word| **word != words[24]).unwrap().clone();
+        words[24] = other;
+        assert!(!MoneroMnemonic::is_valid(&words), "{language}");
+    }
+}
+
+#[test]
+fn test_monero_rejects_out_of_range_words() {
+    // Three words can encode more than 32 bits, up to 1626 * 1626 * 1626 - 1
+    let words = MoneroMnemonic::get_words_list_by_language("english").unwrap();
+    let last = words.last().unwrap().clone();
+    let mnemonic: Vec<String> =
+        (0..12).map(|index| if index % 3 == 2 { last.clone() } else { words[0].clone() }).collect();
+    assert!(!MoneroMnemonic::is_valid(&mnemonic));
+}

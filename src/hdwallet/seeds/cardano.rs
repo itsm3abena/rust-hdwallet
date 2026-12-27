@@ -62,6 +62,8 @@ impl ISeed for CardanoSeed {
 
 impl CardanoSeed {
     const LENGTHS: [usize; 3] = [32, 128, 64];
+    /// The Icarus seed is the BIP39 entropy, its length depends on the number of mnemonic words.
+    const ICARUS_LENGTHS: [usize; 5] = [32, 40, 48, 56, 64];
 
     pub fn new_with_type(seed: String, cardano_type: &str) -> Result<Self, SeedError> {
         if !CardanoTypes::all().contains(&cardano_type) {
@@ -95,7 +97,7 @@ impl CardanoSeed {
 
         match cardano_type {
             CardanoTypes::BYRON_ICARUS | CardanoTypes::SHELLEY_ICARUS => {
-                Ok(seed.len() == Self::LENGTHS[0])
+                Ok(Self::ICARUS_LENGTHS.contains(&seed.len()))
             }
             CardanoTypes::BYRON_LEDGER | CardanoTypes::SHELLEY_LEDGER => {
                 Ok(seed.len() == Self::LENGTHS[1])

@@ -133,7 +133,7 @@ All `generate` subcommands print **JSON** to stdout.
 # BIP39, 128-bit (default strength for BIP39)
 hdwallet generate entropy --client BIP39 --strength 128
 
-# Other clients: Algorand, Electrum-V1, Electrum-V2, Monero
+# Other clients: Algorand, Electrum-V1, Electrum-V2, Monero, SLIP39
 hdwallet generate entropy --client Electrum-V2 --strength 132
 ```
 
@@ -185,6 +185,28 @@ Electrum-V2 mnemonics and passphrases are normalized as Electrum does: without a
 
 ```bash
 hdwallet generate seed --client Electrum-V2 --mnemonic "<mnemonic>" --passphrase "<passphrase>" --legacy true
+```
+
+### SLIP39 shares
+
+SLIP39 splits a secret into shares, and any threshold of them recovers it. `--groups` takes `threshold/count` for every group, and `--group-threshold` is how many groups are needed. Any 2 of these 3 shares open the wallet:
+
+```bash
+hdwallet generate mnemonic --client SLIP39 --groups 2/3 --passphrase "<passphrase>"
+```
+
+Give the shares separated by commas or new lines. The recovered secret is the BIP32 seed, as in Trezor wallets:
+
+```bash
+hdwallet dump --symbol BTC --hd BIP84 --derivation BIP84 --mnemonic-client SLIP39 --mnemonic "<share 1>, <share 2>" --passphrase "<passphrase>"
+```
+
+A wrong passphrase gives no error, it opens another wallet.
+
+To back up an existing BIP39 mnemonic as shares, use `--bip39`. These shares hold the entropy of the words, so using them directly with `--mnemonic-client SLIP39` opens a different wallet. Recover the entropy with `generate seed --client SLIP39`, then the words with `generate mnemonic --client BIP39 --entropy`:
+
+```bash
+hdwallet generate mnemonic --client SLIP39 --groups 2/3 --bip39 "<BIP39 mnemonic>"
 ```
 
 ---
@@ -240,11 +262,13 @@ hdwallet dump --symbol BTC --hd BIP44 --mnemonic "abandon abandon abandon abando
 | `--network` | `mainnet` | `mainnet` or `testnet` |
 | `--derivation` | `BIP44` (`m/44'/165'/<account>'` for `XNO`) | Derivation scheme (`Custom`, `Electrum`, `Monero`, …) |
 | `--path` | — | Custom path (with `Custom` derivation) |
+| `--indexes` | — | Custom path as indexes, e.g. `"44',0',0',0,0"` (with `Custom` derivation) |
 | `--account` | `0` | BIP44 account index |
 | `--change` | `0` | `0` = external, `1` = internal |
 | `--address` | `0` | Address index |
 | `--language` | `english` | Mnemonic language |
-| `--passphrase` | — | BIP39 passphrase |
+| `--passphrase` | — | BIP39 or SLIP39 passphrase |
+| `--encoded` | `true` | `false` when the `--xprivate-key` or `--xpublic-key` is hex |
 | `--public-key-type` | `compressed` | `compressed` or `uncompressed` |
 | `--legacy` | `false` | Electrum-V2 normalization of version `0.1.3` and earlier |
 
@@ -318,7 +342,7 @@ hdwallet dump --symbol BTC --hd BIP84 --mnemonic "abandon abandon abandon abando
 ### Solana (custom derivation path)
 
 ```bash
-hdwallet dump --symbol SOL --hd BIP44 --derivation Custom --path "m/44'/501'/0'/0'" --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+hdwallet dump --symbol SOL --hd BIP32 --derivation Custom --path "m/44'/501'/0'/0'" --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 ```
 
 ### Internet Computer (account identifier and principal)

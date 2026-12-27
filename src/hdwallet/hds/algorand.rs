@@ -174,19 +174,23 @@ fn public_from_extended_secret(ext: &[u8; 64]) -> [u8; COORD_BYTE_LEN] {
     point_scalar_mul_base(&kl)
 }
 
+/// An extended key: the root that was imported or the derived one.
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
-pub struct AlgorandHd {
-    seed: Vec<u8>,
-    root_private_64: [u8; 64],
-    root_chain_code: [u8; 32],
+struct Node {
     private_64: Option<[u8; 64]>,
-    chain_code: [u8; 32],
     public_key: [u8; COORD_BYTE_LEN],
+    /// Missing for an imported private key, which can't be derived.
+    chain_code: Option<[u8; 32]>,
     depth: u32,
     child_index: u32,
     parent_fingerprint: [u8; 4],
-    fingerprint: [u8; 4],
+}
+
+#[derive(Debug, Clone)]
+pub struct AlgorandHd {
+    seed: Vec<u8>,
+    root: Node,
+    node: Node,
 }
 
 impl AlgorandHd {
@@ -230,21 +234,22 @@ impl AlgorandHd {
 
         let public_key = public_from_extended_secret(&root_private_64);
 
-        let parent_fingerprint = [0u8; 4];
-        let fingerprint = fingerprint_4(&public_key);
-
-        Ok(Self {
-            seed: seed.to_vec(),
-            root_private_64,
-            root_chain_code,
+        let root = Node {
             private_64: Some(root_private_64),
-            chain_code: root_chain_code,
             public_key,
+            chain_code: Some(root_chain_code),
             depth: 0,
             child_index: 0,
-            parent_fingerprint,
-            fingerprint,
-        })
+            parent_fingerprint: [0u8; 4],
+        };
+        Ok(Self { seed: seed.to_vec(), node: root.clone(), root })
+    }
+
+    /// Replaces the root and forgets everything about the previous one.
+    fn set_root(&mut self, root: Node) {
+        self.seed.clear();
+        self.node = root.clone();
+        self.root = root;
     }
 
     pub fn from_seed_hex(hex: &str) -> Result<Self> {
@@ -264,48 +269,38 @@ impl AlgorandHd {
 
     #[must_use]
     pub fn tree_depth(&self) -> u32 {
-        self.depth
+        self.node.depth
     }
 
     #[must_use]
     pub fn child_index_value(&self) -> u32 {
-        self.child_index
+        self.node.child_index
     }
 
     #[must_use]
-    pub fn chain_code_bytes(&self) -> &[u8; 32] {
-        &self.chain_code
+    pub fn chain_code_bytes(&self) -> Option<&[u8; 32]> {
+        self.node.chain_code.as_ref()
     }
 
     #[must_use]
     pub fn pub_key_bytes(&self) -> &[u8; COORD_BYTE_LEN] {
-        &self.public_key
+        &self.node.public_key
     }
 
     #[must_use]
     pub fn private_extended(&self) -> Option<&[u8; 64]> {
-        self.private_64.as_ref()
+        self.node.private_64.as_ref()
     }
 
     pub fn derive_path(&mut self, path: &str) -> Result<()> {
         let indexes = path_to_indexes(path).map_err(|error| {
             Error::new("Invalid derivation path", Some(&error), None, None)
         })?;
-        self.reset_to_root();
+        self.node = self.root.clone();
         for index in indexes {
             self.drive(index)?;
         }
         Ok(())
-    }
-
-    fn reset_to_root(&mut self) {
-        self.private_64 = Some(self.root_private_64);
-        self.chain_code = self.root_chain_code;
-        self.public_key = public_from_extended_secret(&self.root_private_64);
-        self.depth = 0;
-        self.child_index = 0;
-        self.parent_fingerprint = [0u8; 4];
-        self.fingerprint = fingerprint_4(&self.public_key);
     }
 
     pub fn from_xpublic_key(&mut self, xpublic_key: &str, encoded: bool, strict: bool) -> Result<()> {
@@ -322,16 +317,14 @@ impl AlgorandHd {
             Error::new("Invalid extended public key", Some(&error.to_string()), None, None)
         })?;
 
-        self.root_private_64 = [0u8; 64];
-        self.root_chain_code = parts.chain_code;
-        self.root_public_key_from_bytes(&public.encoded_point());
-        self.private_64 = None;
-        self.chain_code = parts.chain_code;
-        self.public_key = *public.encoded_point();
-        self.depth = parts.depth as u32;
-        self.child_index = parts.index;
-        self.parent_fingerprint = parts.parent_fingerprint;
-        self.fingerprint = fingerprint_4(&self.public_key);
+        self.set_root(Node {
+            private_64: None,
+            public_key: *public.encoded_point(),
+            chain_code: Some(parts.chain_code),
+            depth: u32::from(parts.depth),
+            child_index: parts.index,
+            parent_fingerprint: parts.parent_fingerprint,
+        });
         Ok(())
     }
 
@@ -347,15 +340,14 @@ impl AlgorandHd {
 
         let mut private_64 = [0u8; 64];
         private_64.copy_from_slice(&parts.key[1..]);
-        self.root_private_64 = private_64;
-        self.root_chain_code = parts.chain_code;
-        self.private_64 = Some(private_64);
-        self.chain_code = parts.chain_code;
-        self.public_key = public_from_extended_secret(&private_64);
-        self.depth = parts.depth as u32;
-        self.child_index = parts.index;
-        self.parent_fingerprint = parts.parent_fingerprint;
-        self.fingerprint = fingerprint_4(&self.public_key);
+        self.set_root(Node {
+            private_64: Some(private_64),
+            public_key: public_from_extended_secret(&private_64),
+            chain_code: Some(parts.chain_code),
+            depth: u32::from(parts.depth),
+            child_index: parts.index,
+            parent_fingerprint: parts.parent_fingerprint,
+        });
         Ok(())
     }
 
@@ -369,64 +361,44 @@ impl AlgorandHd {
         let raw = private.raw_bytes();
         let mut private_64 = [0u8; 64];
         private_64.copy_from_slice(raw.as_ref());
-        self.private_64 = Some(private_64);
-        self.public_key = public_from_extended_secret(&private_64);
-        self.fingerprint = fingerprint_4(&self.public_key);
+        self.set_root(Node {
+            private_64: Some(private_64),
+            public_key: public_from_extended_secret(&private_64),
+            chain_code: None,
+            depth: 0,
+            child_index: 0,
+            parent_fingerprint: [0u8; 4],
+        });
         Ok(())
     }
 
-    fn root_public_key_from_bytes(&mut self, public: &[u8; COORD_BYTE_LEN]) {
-        self.public_key = *public;
+    /// The root of a leaf import is not a master key.
+    fn master(&self) -> Option<&Node> {
+        self.root.chain_code.map(|_| &self.root)
     }
 
-    fn xprivate_key_encoded(&self, version: u32, root: bool, encoded: bool) -> Option<String> {
-        let private = if root {
-            self.root_private_64
-        } else {
-            self.private_64?
-        };
-        let chain_code = if root {
-            self.root_chain_code
-        } else {
-            self.chain_code
-        };
-        let depth = if root { 0 } else { self.depth as u8 };
-        let index = if root { 0 } else { self.child_index };
-        let parent_fingerprint = if root {
-            [0u8; 4]
-        } else {
-            self.parent_fingerprint
-        };
+    fn xprivate_key_encoded(node: &Node, encoded: bool) -> Option<String> {
         let mut key = vec![0x00];
-        key.extend_from_slice(&private);
-        serialize_extended(version, depth, &parent_fingerprint, index, &chain_code, &key, encoded).ok()
+        key.extend_from_slice(&node.private_64?);
+        Self::serialize_node(node, algorand_xprivate_version(NETWORK), &key, encoded)
     }
 
-    fn xpublic_key_encoded(&self, version: u32, root: bool, encoded: bool) -> Option<String> {
-        let public_bytes = self.public_key;
-        let chain_code = if root {
-            self.root_chain_code
-        } else {
-            self.chain_code
-        };
-        let depth = if root { 0 } else { self.depth as u8 };
-        let index = if root { 0 } else { self.child_index };
-        let parent_fingerprint = if root {
-            [0u8; 4]
-        } else {
-            self.parent_fingerprint
-        };
+    fn xpublic_key_encoded(node: &Node, encoded: bool) -> Option<String> {
         let public = KholawEd25519PublicKey {
-            enc: public_bytes,
+            enc: node.public_key,
             _v: std::marker::PhantomData,
         };
+        Self::serialize_node(node, algorand_xpublic_version(NETWORK), &public.raw_compressed(), encoded)
+    }
+
+    fn serialize_node(node: &Node, version: u32, key: &[u8], encoded: bool) -> Option<String> {
         serialize_extended(
             version,
-            depth,
-            &parent_fingerprint,
-            index,
-            &chain_code,
-            &public.raw_compressed(),
+            node.depth as u8,
+            &node.parent_fingerprint,
+            node.child_index,
+            &node.chain_code?,
+            key,
             encoded,
         )
         .ok()
@@ -434,14 +406,17 @@ impl AlgorandHd {
 
     pub fn drive(&mut self, index: u32) -> Result<&mut Self> {
         // The depth is serialized as a single byte
-        if self.depth >= 255 {
+        if self.node.depth >= 255 {
             return Err(Error::new("Derivation depth can't exceed 255", None, None, None));
         }
         let index_bytes = index.to_le_bytes();
-        let cc = self.chain_code;
+        let cc = self.node.chain_code.ok_or_else(|| {
+            Error::new("A key without a chain code can't be derived", None, None, None)
+        })?;
+        let parent_fingerprint = fingerprint_4(&self.node.public_key);
 
         if index & 0x8000_0000 != 0 {
-            let sk = self.private_64.ok_or_else(|| {
+            let sk = self.node.private_64.ok_or_else(|| {
                 Error::new(
                     "Private key required for hardened derivation",
                     None,
@@ -493,12 +468,11 @@ impl AlgorandHd {
             child_64[..32].copy_from_slice(&child_kL);
             child_64[32..].copy_from_slice(&child_kR);
 
-            self.parent_fingerprint = self.fingerprint;
-            self.public_key = public_from_extended_secret(&child_64);
-            self.private_64 = Some(child_64);
-            self.chain_code = child_cc;
+            self.node.public_key = public_from_extended_secret(&child_64);
+            self.node.private_64 = Some(child_64);
+            self.node.chain_code = Some(child_cc);
         } else {
-            let a = self.public_key;
+            let a = self.node.public_key;
             let mut data = Vec::with_capacity(1 + 32 + 4);
             data.push(0x02);
             data.extend_from_slice(&a);
@@ -516,8 +490,7 @@ impl AlgorandHd {
             let scalar_big = BigUint::from(8u32) * zL_int;
             let scalar_bytes = scalar_reduce_from_int(&scalar_big);
             let g_mul = point_scalar_mul_base(&scalar_bytes);
-            self.parent_fingerprint = self.fingerprint;
-            self.public_key = point_add(
+            self.node.public_key = point_add(
                 PointRef::Encoded(&a),
                 PointRef::Encoded(&g_mul),
             )
@@ -529,22 +502,22 @@ impl AlgorandHd {
                     None,
                 )
             })?;
-            self.private_64 = None;
-            self.chain_code = child_cc;
+            self.node.private_64 = None;
+            self.node.chain_code = Some(child_cc);
         }
 
-        self.depth += 1;
-        self.child_index = index;
-        self.fingerprint = fingerprint_4(&self.public_key);
+        self.node.depth += 1;
+        self.node.child_index = index;
+        self.node.parent_fingerprint = parent_fingerprint;
         Ok(self)
     }
 
     pub fn address(&self) -> Result<String> {
-        encode_address(&self.public_key)
+        encode_address(&self.node.public_key)
     }
 
     pub fn fingerprint_hex(&self) -> String {
-        let fp = fingerprint_4(&self.public_key);
+        let fp = fingerprint_4(&self.node.public_key);
         hex::encode(fp)
     }
 }
@@ -579,56 +552,61 @@ impl Ihd for AlgorandHd {
         self.derive_path(derivation)
     }
 
+    fn clean_derivation(&mut self) -> Result<()> {
+        self.node = self.root.clone();
+        Ok(())
+    }
+
     fn seed_hex(&self) -> Option<String> {
-        Some(hex::encode(&self.seed))
+        (!self.seed.is_empty()).then(|| hex::encode(&self.seed))
     }
 
     fn root_xprivate_key(&self, encoded: bool) -> Option<String> {
-        self.xprivate_key_encoded(algorand_xprivate_version(NETWORK), true, encoded)
+        Self::xprivate_key_encoded(self.master()?, encoded)
     }
 
     fn root_xpublic_key(&self, encoded: bool) -> Option<String> {
-        self.xpublic_key_encoded(algorand_xpublic_version(NETWORK), true, encoded)
+        Self::xpublic_key_encoded(self.master()?, encoded)
     }
 
     fn xprivate_key(&self, encoded: bool) -> Option<String> {
-        self.xprivate_key_encoded(algorand_xprivate_version(NETWORK), false, encoded)
+        Self::xprivate_key_encoded(&self.node, encoded)
     }
 
     fn xpublic_key(&self, encoded: bool) -> Option<String> {
-        self.xpublic_key_encoded(algorand_xpublic_version(NETWORK), false, encoded)
+        Self::xpublic_key_encoded(&self.node, encoded)
     }
 
     fn root_private_key(&self) -> Option<String> {
-        Some(hex::encode(self.root_private_64))
+        self.master()?.private_64.map(hex::encode)
     }
 
     fn root_public_key(&self) -> Option<String> {
-        Some(hex::encode(public_from_extended_secret(&self.root_private_64)))
+        self.master().map(|root| hex::encode(root.public_key))
     }
 
     fn root_chain_code(&self) -> Option<String> {
-        Some(hex::encode(self.root_chain_code))
+        self.root.chain_code.map(hex::encode)
     }
 
     fn private_key(&self) -> Option<String> {
-        self.private_64.map(|key| hex::encode(key))
+        self.node.private_64.map(hex::encode)
     }
 
     fn depth(&self) -> Option<u32> {
-        Some(self.depth)
+        Some(self.node.depth)
     }
 
     fn index(&self) -> Option<u32> {
-        Some(self.child_index)
+        Some(self.node.child_index)
     }
 
     fn chain_code(&self) -> Option<String> {
-        Some(hex::encode(self.chain_code))
+        self.node.chain_code.map(hex::encode)
     }
 
     fn public_key(&self) -> Option<String> {
-        Some(hex::encode(self.public_key))
+        Some(hex::encode(self.node.public_key))
     }
 
     fn fingerprint(&self) -> Option<String> {
@@ -636,7 +614,7 @@ impl Ihd for AlgorandHd {
     }
 
     fn parent_fingerprint(&self) -> Option<String> {
-        Some(hex::encode(self.parent_fingerprint))
+        self.node.chain_code.map(|_| hex::encode(self.node.parent_fingerprint))
     }
 
     fn address(&self) -> Option<String> {

@@ -4,7 +4,7 @@ use clap::Args;
 use serde_json::Value;
 
 use crate::hdwallet::cryptocurrencies::icryptocurrency::CryptocurrencyDescriptor;
-use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, Nano};
+use crate::hdwallet::cryptocurrencies::{get_cryptocurrency, resolve_network, Nano};
 use crate::hdwallet::cli::parse::parse_click_bool;
 use crate::hdwallet::derivations::{Derivations, IDerivation};
 use crate::hdwallet::entropies::Entropies;
@@ -13,6 +13,7 @@ use crate::hdwallet::hdwallet::{build_derivation, HDWallet, HDWalletConfig};
 use crate::hdwallet::hds::Hds;
 use crate::hdwallet::mnemonics::Mnemonics;
 use crate::hdwallet::seeds::Seeds;
+use crate::hdwallet::wif::private_key_to_wif;
 
 #[derive(Args, Clone, Debug)]
 pub struct DumpArgs {
@@ -60,7 +61,15 @@ pub struct DumpArgs {
     #[arg(long = "xpublic-key", help = "Set Master key from XPublic key")]
     pub xpublic_key: Option<String>,
 
-    #[arg(long = "encoded", default_value_t = true, help = "Set Encoded for XPrivate & XPublic keys")]
+    #[arg(
+        long = "encoded",
+        default_value = "true",
+        default_missing_value = "true",
+        num_args = 0..=1,
+        action = clap::ArgAction::Set,
+        value_parser = parse_click_bool,
+        help = "Set Encoded for XPrivate & XPublic keys"
+    )]
     pub encoded: bool,
 
     #[arg(long = "strict", default_value_t = false, help = "Set Strict for Root XPrivate & XPublic keys")]
@@ -105,7 +114,12 @@ pub struct DumpArgs {
     #[arg(long = "path", help = "Set Path for derivation")]
     pub path: Option<String>,
 
-    #[arg(long = "indexes", help = "Set Indexes for derivation")]
+    #[arg(
+        long = "indexes",
+        value_delimiter = ',',
+        value_parser = parse_index,
+        help = "Set Indexes for derivation, e.g. 44',0',0',0,0"
+    )]
     pub indexes: Vec<u32>,
 
     #[arg(long = "private-key", help = "Set Private key")]
@@ -337,9 +351,20 @@ pub(crate) fn load_master_key(wallet: &mut HDWallet, args: &DumpArgs) -> Result<
         if args.bip38 {
             use bip38::Decrypt;
             let passphrase = args.passphrase.as_deref().unwrap_or("");
-            let decrypted = wif.decrypt_to_wif(passphrase).map_err(|error| {
+            let (private_key, compressed) = wif.decrypt(passphrase).map_err(|error| {
                 Error::new("BIP38 decryption failed", Some(&error.to_string()), None, None)
             })?;
+            // shortcut: the bip38 crate only checks Bitcoin address hashes, so keys that were encrypted
+            // for another cryptocurrency are rejected, implement BIP38 here when they are needed
+            let network = resolve_network(get_cryptocurrency(&args.symbol)?, &args.network)?;
+            let wif_type = if compressed { "wif-compressed" } else { "wif" };
+            let decrypted = network
+                .wif_prefix
+                .ok_or_else(|| Error::new("WIF prefix is required", None, None, None))
+                .and_then(|prefix| {
+                    private_key_to_wif(&private_key, wif_type, prefix)
+                        .map_err(|error| Error::new(&error.to_string(), None, None, None))
+                })?;
             return wallet.from_wif(&decrypted);
         }
         return wallet.from_wif(wif);
@@ -380,6 +405,21 @@ pub(crate) fn should_apply_derivation(args: &DumpArgs) -> bool {
         || (args.wif.is_some() && args.hd == "Electrum-V1")
         || args.spend_private_key.is_some()
         || (args.view_private_key.is_some() && args.spend_public_key.is_some())
+}
+
+/// Parses an index of a derivation, hardened when it ends with an apostrophe.
+fn parse_index(value: &str) -> Result<u32, String> {
+    let value = value.trim();
+    let (digits, hardened) = match value.strip_suffix('\'') {
+        Some(digits) => (digits, 0x8000_0000),
+        None => (value, 0),
+    };
+    digits
+        .parse::<u32>()
+        .ok()
+        .filter(|index| !digits.starts_with('+') && (hardened == 0 || *index < hardened))
+        .map(|index| index | hardened)
+        .ok_or_else(|| format!("invalid index '{value}', expected e.g. 0 or 44'"))
 }
 
 pub(crate) fn parse_exclude(exclude: &str) -> HashSet<String> {

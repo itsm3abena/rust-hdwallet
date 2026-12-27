@@ -11,9 +11,9 @@ This library is a Rust port inspired by the excellent [python-hdwallet](https://
 | Features | Protocols |
 |:------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Cryptocurrencies | 200+ (see `hdwallet list cryptocurrencies`) |
-| Entropies | `Algorand`, `BIP39`, `Electrum-V1`, `Electrum-V2`, `Monero` |
-| Mnemonics | `Algorand`, `BIP39`, `Electrum-V1`, `Electrum-V2`, `Monero` |
-| Seeds | `Algorand`, `BIP39`, `Cardano`, `Electrum-V1`, `Electrum-V2`, `Monero`, `Substrate` |
+| Entropies | `Algorand`, `BIP39`, `Electrum-V1`, `Electrum-V2`, `Monero`, `SLIP39` |
+| Mnemonics | `Algorand`, `BIP39`, `Electrum-V1`, `Electrum-V2`, `Monero`, `SLIP39` |
+| Seeds | `Algorand`, `BIP39`, `Cardano`, `Electrum-V1`, `Electrum-V2`, `Monero`, `SLIP39`, `Substrate` |
 | Elliptic Curve Cryptography | `Kholaw-Ed25519`, `SLIP10-Ed25519`, `SLIP10-Ed25519-Blake2b`, `SLIP10-Ed25519-Monero`, `SLIP10-Nist256p1`, `SLIP10-Secp256k1` |
 | Hierarchical Deterministic | `Algorand`, `BIP32`, `BIP44`, `BIP49`, `BIP84`, `BIP86`, `BIP141`, `Cardano`, `Electrum-V1`, `Electrum-V2`, `Monero`, `Substrate` |
 | Derivations | `BIP44`, `BIP49`, `BIP84`, `BIP86`, `CIP1852`, `Custom`, `Electrum`, `Monero`, `HDW`, `Substrate`, `LNURL-Auth` |

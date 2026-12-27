@@ -85,6 +85,9 @@ impl Bip32Hd {
     }
 
     pub fn derive_at_path(&mut self, path: &str) -> HdResult<()> {
+        if self.import_mode != Bip32ImportMode::Extended {
+            return Err(Error::new("A key without a chain code can't be derived", None, None, None));
+        }
         let derivation_path = DerivationPath::from_str(path).map_err(|error| {
             Error::new("Invalid derivation path", Some(&error.to_string()), None, None)
         })?;
@@ -410,31 +413,32 @@ impl Bip32Hd {
         ))
     }
 
-    fn parent_fingerprint_bytes(&self) -> HdResult<[u8; 4]> {
-        let depth = if let Some(xpub) = self.active_xpub() {
-            xpub.depth
-        } else if let Some(xpriv) = self.active_xpriv() {
-            xpriv.depth
-        } else {
-            return Ok([0u8; 4]);
-        };
-        if depth == 0 {
-            return Ok([0u8; 4]);
+    /// Fingerprint of the parent of an active or root key.
+    ///
+    /// The stored one is of the compressed parent key, an uncompressed wallet needs another one. The
+    /// parent of the root key is unknown, so its stored fingerprint is kept.
+    fn parent_fingerprint_of(&self, depth: u8, stored: Fingerprint) -> HdResult<[u8; 4]> {
+        let root_depth = self.watch_xpub.map_or(self.master.depth, |xpub| xpub.depth);
+        if self.compressed || depth == root_depth {
+            return Ok(stored.to_bytes());
         }
         Ok(self.fingerprint_bytes_from_pubkey(&self.parent_public_key()?))
     }
 
-    fn encode_xpriv(&self, xpriv: &Xpriv) -> HdResult<String> {
-        let encoded = xpriv.to_string();
-        let parts = deserialize_extended(&encoded, true)?;
-        let version = self.xprivate_version;
-        let parent_fingerprint = if parts.depth == 0 {
-            [0u8; 4]
-        } else if self.compressed {
-            parts.parent_fingerprint
+    fn parent_fingerprint_bytes(&self) -> HdResult<[u8; 4]> {
+        if let Some(xpub) = self.active_xpub() {
+            self.parent_fingerprint_of(xpub.depth, xpub.parent_fingerprint)
+        } else if let Some(xpriv) = self.active_xpriv() {
+            self.parent_fingerprint_of(xpriv.depth, xpriv.parent_fingerprint)
         } else {
-            self.parent_fingerprint_bytes()?
-        };
+            Ok([0u8; 4])
+        }
+    }
+
+    fn encode_xpriv(&self, xpriv: &Xpriv, encoded: bool) -> HdResult<String> {
+        let parts = deserialize_extended(&xpriv.to_string(), true)?;
+        let version = self.xprivate_version;
+        let parent_fingerprint = self.parent_fingerprint_of(xpriv.depth, xpriv.parent_fingerprint)?;
         let mut key = vec![0x00];
         key.extend_from_slice(&xpriv.private_key.secret_bytes());
         serialize_extended(
@@ -444,21 +448,14 @@ impl Bip32Hd {
             parts.index,
             &parts.chain_code,
             &key,
-            true,
+            encoded,
         )
     }
 
-    fn encode_xpub(&self, xpub: &Xpub) -> HdResult<String> {
-        let encoded = xpub.to_string();
-        let parts = deserialize_extended(&encoded, true)?;
+    fn encode_xpub(&self, xpub: &Xpub, encoded: bool) -> HdResult<String> {
+        let parts = deserialize_extended(&xpub.to_string(), true)?;
         let version = self.xpublic_version;
-        let parent_fingerprint = if parts.depth == 0 {
-            [0u8; 4]
-        } else if self.compressed {
-            parts.parent_fingerprint
-        } else {
-            self.parent_fingerprint_bytes()?
-        };
+        let parent_fingerprint = self.parent_fingerprint_of(xpub.depth, xpub.parent_fingerprint)?;
         serialize_extended(
             version,
             parts.depth,
@@ -466,7 +463,7 @@ impl Bip32Hd {
             parts.index,
             &parts.chain_code,
             &xpub.public_key.serialize(),
-            true,
+            encoded,
         )
     }
 }
@@ -517,6 +514,13 @@ impl Ihd for Bip32Hd {
         self.derive_at_path(derivation)
     }
 
+    fn clean_derivation(&mut self) -> HdResult<()> {
+        self.derived = None;
+        self.derived_xpub = None;
+        self.derivation_path = None;
+        Ok(())
+    }
+
     fn seed_hex(&self) -> Option<String> {
         self.seed.as_ref().map(|seed| hex::encode(seed))
     }
@@ -545,22 +549,22 @@ impl Ihd for Bip32Hd {
         })
     }
 
-    fn root_xprivate_key(&self, _encoded: bool) -> Option<String> {
+    fn root_xprivate_key(&self, encoded: bool) -> Option<String> {
         if self.import_mode != Bip32ImportMode::Extended || self.watch_xpub.is_some() {
             return None;
         }
-        self.encode_xpriv(&self.master).ok()
+        self.encode_xpriv(&self.master, encoded).ok()
     }
 
-    fn root_xpublic_key(&self, _encoded: bool) -> Option<String> {
+    fn root_xpublic_key(&self, encoded: bool) -> Option<String> {
         if self.import_mode != Bip32ImportMode::Extended {
             return None;
         }
         if let Some(xpub) = self.watch_xpub.as_ref() {
-            return self.encode_xpub(xpub).ok();
+            return self.encode_xpub(xpub, encoded).ok();
         }
         let xpub = Xpub::from_priv(&self.secp, &self.master);
-        self.encode_xpub(&xpub).ok()
+        self.encode_xpub(&xpub, encoded).ok()
     }
 
     fn root_private_key(&self) -> Option<String> {
@@ -597,25 +601,25 @@ impl Ihd for Bip32Hd {
         Some(self.public_key_bytes(&self.master, self.compressed))
     }
 
-    fn xprivate_key(&self, _encoded: bool) -> Option<String> {
+    fn xprivate_key(&self, encoded: bool) -> Option<String> {
         if self.import_mode != Bip32ImportMode::Extended {
             return None;
         }
         self.active_xpriv()
-            .and_then(|xpriv| self.encode_xpriv(xpriv).ok())
+            .and_then(|xpriv| self.encode_xpriv(xpriv, encoded).ok())
     }
 
-    fn xpublic_key(&self, _encoded: bool) -> Option<String> {
+    fn xpublic_key(&self, encoded: bool) -> Option<String> {
         if self.import_mode != Bip32ImportMode::Extended {
             return None;
         }
         if let Some(xpub) = self.active_xpub() {
-            return self.encode_xpub(xpub).ok();
+            return self.encode_xpub(xpub, encoded).ok();
         }
         self.active_xpriv()
             .and_then(|xpriv| {
                 let xpub = Xpub::from_priv(&self.secp, xpriv);
-                self.encode_xpub(&xpub).ok()
+                self.encode_xpub(&xpub, encoded).ok()
             })
     }
 
@@ -719,6 +723,12 @@ impl Ihd for Bip32Hd {
     }
 
     fn index(&self) -> Option<u32> {
-        self.indexes().and_then(|indexes| indexes.last().copied())
+        if self.import_mode != Bip32ImportMode::Extended {
+            return None;
+        }
+        if let Some(xpub) = self.active_xpub() {
+            return Some(xpub.child_number.into());
+        }
+        self.active_xpriv().map(|xpriv| xpriv.child_number.into())
     }
 }

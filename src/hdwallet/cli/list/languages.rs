@@ -1,16 +1,17 @@
 use crate::hdwallet::exceptions::Error;
 use crate::hdwallet::mnemonics::{
     AlgorandMnemonic, BIP39Mnemonic, ElectrumV1Mnemonic, ElectrumV2Mnemonic, IMnemonic,
-    MoneroMnemonic,
+    MoneroMnemonic, SLIP39Mnemonic,
 };
 
 pub fn list_languages() -> Result<String, Error> {
-    let clients: [&str; 5] = [
+    let clients: [&str; 6] = [
         AlgorandMnemonic::name(),
         BIP39Mnemonic::name(),
         ElectrumV1Mnemonic::name(),
         ElectrumV2Mnemonic::name(),
         MoneroMnemonic::name(),
+        SLIP39Mnemonic::name(),
     ];
 
     let mut blocks = Vec::new();
@@ -38,6 +39,7 @@ fn languages_for(client: &str) -> Vec<&'static str> {
         "Electrum-V1" => ElectrumV1Mnemonic::languages().to_vec(),
         "Electrum-V2" => ElectrumV2Mnemonic::languages().to_vec(),
         "Monero" => MoneroMnemonic::languages().to_vec(),
+        "SLIP39" => SLIP39Mnemonic::languages().to_vec(),
         _ => Vec::new(),
     }
 }

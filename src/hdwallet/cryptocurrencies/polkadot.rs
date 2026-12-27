@@ -57,9 +57,9 @@ impl Polkadot {
     /// automatically; derive it with a `Custom` derivation on the BIP32 HD.
     pub const DEFAULT_PATH: &'static str = "m/44'/354'/0'/0'/0'";
     pub const DEFAULT_ADDRESS: &'static str = "POLKADOT";
-    pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39", "Substrate"];
+    pub const ENTROPIES: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "Substrate", "SLIP39"];
     /// BIP32 gives the SLIP-0010 Ed25519 keys of Trust Wallet and Ledger, Substrate the Sr25519
     /// keys of Polkadot.js, Talisman, SubWallet and `subkey`. SLIP-0010 Ed25519 only defines
     /// hardened derivation, and the change and address levels of the BIP44 HD are never hardened,

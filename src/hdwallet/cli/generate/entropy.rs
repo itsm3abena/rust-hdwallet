@@ -5,9 +5,10 @@ use crate::hdwallet::entropies::algorand::AlgorandEntropyStrengths;
 use crate::hdwallet::entropies::bip39::BIP39EntropyStrengths;
 use crate::hdwallet::entropies::electrum::{ElectrumV1EntropyStrengths, ElectrumV2EntropyStrengths};
 use crate::hdwallet::entropies::monero::MoneroEntropyStrengths;
+use crate::hdwallet::entropies::slip39::SLIP39EntropyStrengths;
 use crate::hdwallet::entropies::{
     AlgorandEntropy, BIP39Entropy, ElectrumV1Entropy, ElectrumV2Entropy, Entropies, EntropyInstance,
-    MoneroEntropy,
+    MoneroEntropy, SLIP39Entropy,
 };
 use crate::hdwallet::entropies::ientropy::EntropyError as RawEntropyError;
 use crate::hdwallet::exceptions::EntropyError;
@@ -72,6 +73,7 @@ fn default_strength(client: &str) -> Result<usize, EntropyError> {
         "Electrum-V1" => ElectrumV1EntropyStrengths::ONE_HUNDRED_TWENTY_EIGHT,
         "Electrum-V2" => ElectrumV2EntropyStrengths::ONE_HUNDRED_THIRTY_TWO,
         "Monero" => MoneroEntropyStrengths::ONE_HUNDRED_TWENTY_EIGHT,
+        "SLIP39" => SLIP39EntropyStrengths::ONE_HUNDRED_TWENTY_EIGHT,
         other => {
             return Err(EntropyError::new(
                 "Wrong entropy client",
@@ -110,6 +112,7 @@ fn wrap_entropy(client: &str, entropy: &str) -> Result<WrappedEntropy, EntropyEr
         "Electrum-V1" => EntropyInstance::new::<ElectrumV1Entropy>(entropy),
         "Electrum-V2" => EntropyInstance::new::<ElectrumV2Entropy>(entropy),
         "Monero" => EntropyInstance::new::<MoneroEntropy>(entropy),
+        "SLIP39" => EntropyInstance::new::<SLIP39Entropy>(entropy),
         other => {
             return Err(EntropyError::new(
                 "Wrong entropy client",

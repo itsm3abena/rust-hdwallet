@@ -15,7 +15,7 @@ impl Mainnet {
     pub const HRP: &'static str = "dogecoin";
     pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x00, 0x00]);
     pub const MESSAGE_PREFIX: &'static [u8] = b"\x19Dogecoin Signed Message:\n";
-    pub const WIF_PREFIX: u8 = 0xf1;
+    pub const WIF_PREFIX: u8 = 0x9e;
     pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
         ("DOGECOIN", 0x02fac398),
         ("P2PKH", 0x0488ade4),
@@ -121,9 +121,9 @@ impl Dogecoin {
     pub const DEFAULT_HD: &'static str = "BIP44";
     pub const DEFAULT_PATH: &'static str = "m/44'/3'/0'/0/0";
     pub const DEFAULT_ADDRESS: &'static str = "P2PKH";
-    pub const ENTROPIES: &'static [&'static str] = &["BIP39"];
-    pub const MNEMONICS: &'static [&'static str] = &["BIP39"];
-    pub const SEEDS: &'static [&'static str] = &["BIP39"];
+    pub const ENTROPIES: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const MNEMONICS: &'static [&'static str] = &["BIP39", "SLIP39"];
+    pub const SEEDS: &'static [&'static str] = &["BIP39", "SLIP39"];
     pub const HDS: &'static [&'static str] = &["BIP32", "BIP44"];
     pub const ADDRESSES: &'static [&'static str] = &["P2PKH", "P2SH", "P2WPKH", "P2WPKH_IN_P2SH"];
     pub const SEMANTICS: &'static [&'static str] = &[

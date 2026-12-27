@@ -29,6 +29,10 @@ name = "test_keys"
 path = "tests/test_keys.rs"
 
 [[test]]
+name = "test_wif"
+path = "tests/test_wif.rs"
+
+[[test]]
 name = "test_exceptions"
 path = "tests/test_exceptions.rs"
 
@@ -147,6 +151,14 @@ path = "tests/hdwallet/hdwallet/monero/mod.rs"
 [[test]]
 name = "hdwallet_hdwallet_internet_computer"
 path = "tests/hdwallet/hdwallet/test_internet_computer.rs"
+
+[[test]]
+name = "hdwallet_hdwallet_coins"
+path = "tests/hdwallet/hdwallet/test_coins.rs"
+
+[[test]]
+name = "hdwallet_hdwallet_slip39"
+path = "tests/hdwallet/hdwallet/test_slip39.rs"
 
 [[test]]
 name = "hdwallet_hdwallet_polkadot"

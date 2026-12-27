@@ -4,7 +4,7 @@ use num_bigint::BigUint;
 
 use crate::hdwallet::libs::ed25519::{
     int_encode, point_add, point_bytes_to_coord, point_coord_to_bytes, point_is_generator_bytes,
-    point_is_on_curve_bytes, point_scalar_mul, point_scalar_mul_base, PointRef, Ed25519Error,
+    point_is_valid, point_scalar_mul, point_scalar_mul_base, PointRef, Ed25519Error,
     COORD_BYTE_LEN,
 };
 
@@ -55,7 +55,7 @@ impl<V: Ed25519Variant> IPoint for Slip10Ed25519Point<V> {
     }
 
     fn from_bytes(bytes: &[u8]) -> Result<Self, EccsError> {
-        if !point_is_on_curve_bytes(bytes).map_err(map_ed)? {
+        if !point_is_valid(bytes).map_err(map_ed)? {
             return Err(EccsError::InvalidEd25519);
         }
         let enc: [u8; COORD_BYTE_LEN] = if bytes.len() == COORD_BYTE_LEN * 2 {
