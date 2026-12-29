@@ -10,6 +10,9 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: # shows the run under "Deployments" on the repo page
+      name: crates-io
+      url: https://crates.io/crates/rust-hdwallet
     permissions:
       contents: read
       id-token: write # crates.io trusted publishing
