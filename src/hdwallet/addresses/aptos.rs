@@ -59,9 +59,7 @@ impl IAddress for AptosAddress {
         payload.extend_from_slice(&body);
         payload.extend_from_slice(&Self::suffix_bytes());
         let hash = sha3_256(&payload);
-        let mut hex_str = hex::encode(hash);
-        hex_str = hex_str.trim_start_matches('0').to_string();
-        Ok(format!("{}{}", Self::address_prefix(), hex_str))
+        Ok(format!("{}{}", Self::address_prefix(), hex::encode(hash)))
     }
 
     fn decode(&self, address: &str, _kwargs: &DecodeKwargs) -> super::iaddress::AddressEncodeResult {

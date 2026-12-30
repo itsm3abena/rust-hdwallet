@@ -11,4 +11,5 @@ mod test_derivation_electrum;
 mod test_derivation_hdw;
 mod test_derivation_lnurl_auth;
 mod test_derivation_monero;
+mod test_derivation_paths;
 

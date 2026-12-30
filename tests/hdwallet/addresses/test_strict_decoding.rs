@@ -1,7 +1,7 @@
 //! Malformed addresses and public keys that used to be read as valid ones.
 
 use rust_hdwallet::hdwallet::addresses::{
-    AlgorandAddress, DecodeKwargs, FilecoinAddress, IAddress, InternetComputerAddress,
+    AlgorandAddress, AptosAddress, DecodeKwargs, EncodeKwargs, FilecoinAddress, IAddress, InternetComputerAddress,
     MoneroAddress, NanoAddress, ADDRESS_TYPE_INTEGRATED, ADDRESS_TYPE_STANDARD,
 };
 use rust_hdwallet::hdwallet::eccs::{
@@ -94,4 +94,27 @@ fn icarus_seed_lengths_follow_the_mnemonic() {
         }
     }
     assert!(!CardanoSeed::is_valid(&"0a".repeat(17), "byron-icarus").unwrap());
+}
+
+/// Addresses from `AccountAddress.from_key` of the official aptos-sdk.
+#[test]
+fn aptos_addresses_keep_their_leading_zeros() {
+    for (public_key, address) in [
+        (
+            "42a7cbe55b06f2e541aa9c5238fa61b858135156335deb057f1e45972d065b4a",
+            "0x0561a326d10def25bf9baa06475eaea10a8091d6f17236a7d5eb7356d988a069",
+        ),
+        (
+            "7cd91bd3e94ce2cf4d5c6126be7934ce4cef6ea66b51387490642a36fc08fa6a",
+            "0x0388810c20163f8744eb4407176efb9aadbee3b295a171a46feeb8251cb16d4b",
+        ),
+    ] {
+        let encoded = AptosAddress.encode(public_key.into(), &EncodeKwargs::default()).unwrap();
+        assert_eq!(encoded, address);
+        // Earlier versions left the zeros out
+        for text in [address.to_string(), address.replacen("0x0", "0x", 1)] {
+            let decoded = AptosAddress.decode(&text, &DecodeKwargs::default()).unwrap();
+            assert_eq!(decoded, address[2..]);
+        }
+    }
 }

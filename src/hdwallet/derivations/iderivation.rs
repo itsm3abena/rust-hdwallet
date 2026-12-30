@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::hdwallet::exceptions::DerivationError;
-use crate::hdwallet::utils::indexes_to_path;
+use crate::hdwallet::utils::{indexes_to_path, parse_path_index};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DerivationStep {
@@ -176,117 +176,39 @@ pub fn normalize_derivation(
         Some(p) => p,
     };
 
-    for (depth, segment) in path.trim_start_matches("m/").split('/').enumerate() {
-        if segment.is_empty() {
-            continue;
-        }
-
-        if segment.contains('\'') {
-            parse_hardened_segment(segment, depth, &mut out_path, &mut out_indexes, &mut out_derivations)?;
+    for (depth, segment) in path["m/".len()..].split('/').enumerate() {
+        let (body, hardened) = match segment.strip_suffix('\'') {
+            Some(body) => (body, true),
+            None => (segment, false),
+        };
+        let parse = |value: &str| {
+            parse_path_index(value, depth)
+                .map_err(|error| DerivationError::new("Bad path format", Some(&error), None, Some(segment)))
+        };
+        let index = if let Some((from, to)) = body.split_once('-') {
+            let (from, to) = (parse(from)?, parse(to)?);
+            if from >= to {
+                return Err(DerivationError::new(
+                    &format!(
+                        "On {depth} depth, the starting {from} must be less than the ending {to} index"
+                    ),
+                    None,
+                    None,
+                    None,
+                ));
+            }
+            out_derivations.push(DerivationStep::Range { from, to, hardened });
+            to
         } else {
-            parse_normal_segment(segment, depth, &mut out_path, &mut out_indexes, &mut out_derivations)?;
-        }
+            let index = parse(body)?;
+            out_derivations.push(DerivationStep::Index { index, hardened });
+            index
+        };
+        out_indexes.push(if hardened { index + 0x8000_0000 } else { index });
+        out_path.push_str(&format!("/{index}{}", if hardened { "'" } else { "" }));
     }
 
     Ok((out_path, out_indexes, out_derivations))
-}
-
-fn parse_hardened_segment(
-    segment: &str,
-    depth: usize,
-    out_path: &mut String,
-    out_indexes: &mut Vec<u32>,
-    out_derivations: &mut Vec<DerivationStep>,
-) -> Result<(), DerivationError> {
-    if segment.contains('-') {
-        let body = segment.trim_end_matches('\'');
-        let (from_str, to_str) = body.split_once('-').ok_or_else(|| {
-            DerivationError::new("Bad path format", None, None, Some(segment))
-        })?;
-        let from_index: u32 = from_str.parse().map_err(|_| {
-            DerivationError::new("Bad path format", None, None, Some(segment))
-        })?;
-        let to_index: u32 = to_str.parse().map_err(|_| {
-            DerivationError::new("Bad path format", None, None, Some(segment))
-        })?;
-        if from_index >= to_index {
-            return Err(DerivationError::new(
-                &format!(
-                    "On {depth} depth, the starting {from_index} must be less than the ending {to_index} index"
-                ),
-                None,
-                None,
-                None,
-            ));
-        }
-        out_derivations.push(DerivationStep::Range {
-            from: from_index,
-            to: to_index,
-            hardened: true,
-        });
-        out_indexes.push(to_index + 0x8000_0000);
-        out_path.push_str(&format!("/{to_index}'"));
-    } else {
-        let index: u32 = segment
-            .trim_end_matches('\'')
-            .parse()
-            .map_err(|_| DerivationError::new("Bad path format", None, None, Some(segment)))?;
-        out_derivations.push(DerivationStep::Index {
-            index,
-            hardened: true,
-        });
-        out_indexes.push(index + 0x8000_0000);
-        out_path.push_str(&format!("/{index}'"));
-    }
-    Ok(())
-}
-
-fn parse_normal_segment(
-    segment: &str,
-    depth: usize,
-    out_path: &mut String,
-    out_indexes: &mut Vec<u32>,
-    out_derivations: &mut Vec<DerivationStep>,
-) -> Result<(), DerivationError> {
-    if segment.contains('-') {
-        let (from_str, to_str) = segment.split_once('-').ok_or_else(|| {
-            DerivationError::new("Bad path format", None, None, Some(segment))
-        })?;
-        let from_index: u32 = from_str.parse().map_err(|_| {
-            DerivationError::new("Bad path format", None, None, Some(segment))
-        })?;
-        let to_index: u32 = to_str.parse().map_err(|_| {
-            DerivationError::new("Bad path format", None, None, Some(segment))
-        })?;
-        if from_index >= to_index {
-            return Err(DerivationError::new(
-                &format!(
-                    "On {depth} depth, the starting {from_index} must be less than the ending {to_index} index"
-                ),
-                None,
-                None,
-                None,
-            ));
-        }
-        out_derivations.push(DerivationStep::Range {
-            from: from_index,
-            to: to_index,
-            hardened: false,
-        });
-        out_indexes.push(to_index);
-        out_path.push_str(&format!("/{to_index}"));
-    } else {
-        let index: u32 = segment
-            .parse()
-            .map_err(|_| DerivationError::new("Bad path format", None, None, Some(segment)))?;
-        out_derivations.push(DerivationStep::Index {
-            index,
-            hardened: false,
-        });
-        out_indexes.push(index);
-        out_path.push_str(&format!("/{index}"));
-    }
-    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

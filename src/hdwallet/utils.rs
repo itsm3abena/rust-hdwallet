@@ -60,24 +60,30 @@ pub fn exclude_keys(
     new_map
 }
 
+/// Parses an index of a path, without its hardened mark. Hardening adds 2^31, so it must be lower.
+pub(crate) fn parse_path_index(value: &str, depth: usize) -> Result<u32, String> {
+    value
+        .parse()
+        .ok()
+        .filter(|index| *index < 0x8000_0000 && value.bytes().all(|byte| byte.is_ascii_digit()))
+        .ok_or_else(|| {
+            format!("On {depth} depth, invalid index '{value}', expected 0 to 2147483647")
+        })
+}
+
 pub fn path_to_indexes(path: &str) -> Result<Vec<u32>, String> {
     if path == "m" || path == "m/" {
         return Ok(vec![]);
     }
-    if !path.starts_with("m/") {
-        return Err(format!("Bad path format: {}", path));
-    }
-    let mut indexes = Vec::new();
-    for index in path.trim_start_matches("m/").split('/') {
-        if index.ends_with('\'') {
-            let val: u32 = index[..index.len() - 1].parse().map_err(|_| "Invalid index")?;
-            indexes.push(val + 0x80000000);
-        } else {
-            let val: u32 = index.parse().map_err(|_| "Invalid index")?;
-            indexes.push(val);
-        }
-    }
-    Ok(indexes)
+    path.strip_prefix("m/")
+        .ok_or_else(|| format!("Bad path format: {}", path))?
+        .split('/')
+        .enumerate()
+        .map(|(depth, index)| match index.strip_suffix('\'') {
+            Some(index) => Ok(parse_path_index(index, depth)? + 0x80000000),
+            None => parse_path_index(index, depth),
+        })
+        .collect()
 }
 
 pub fn indexes_to_path(indexes: &[u32]) -> String {
