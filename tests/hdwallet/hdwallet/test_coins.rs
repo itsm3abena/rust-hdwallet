@@ -157,3 +157,31 @@ fn bip38_uses_the_wif_prefix_of_the_network() {
     let dogecoin = "6PYVzmXj7TGYrc3qtmvSmhQBwMi4ZEFs6DA7FBKBKiaS9xcMzb3BVzaue3";
     assert_eq!(dump_bip38("DOGE", dogecoin), Err(1));
 }
+
+/// (private key, wif) of testnet, the same in the three nodes:
+/// <https://github.com/RavenProject/Ravencoin/blob/master/src/test/data/base58_keys_valid.json>
+const RAVENCOIN_TESTNET: (&str, &str) = (
+    "b9f4892c9e8282028fea1d2667c4dc5213564d41fc5783896a0d843fc15089f3",
+    "cTpB4YiyKiBcPxnefsDpbnDxFDffjqJob8wGCEDXxgQ7zQoMXJdH",
+);
+const TESTNET_ROOT_XPRIVATE_KEY: &str = "tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd";
+const TESTNET_ROOT_XPUBLIC_KEY: &str = "tpubD6NzVbkrYhZ4XYa9MoLt4BiMZ4gkt2faZ4BcmKu2a9te4LDpQmvEz2L2yDERivHxFPnxXXhqDRkUNnQCpZggCyEZLBktV7VaSmwayqMJy1s";
+
+#[test]
+fn ravencoin_family_testnet_prefixes() {
+    let (private_key, wif) = RAVENCOIN_TESTNET;
+    for symbol in ["RVN", "EVR", "FOXD"] {
+        let mut hd_wallet = wallet(symbol, "BIP32", "testnet");
+        hd_wallet.from_wif(wif).unwrap();
+        let dump = derivation(&hd_wallet);
+        assert_eq!((&dump["private_key"], &dump["wif"]), (&private_key.into(), &wif.into()), "{symbol}");
+
+        hd_wallet.from_mnemonic(ABANDON, "BIP39").unwrap();
+        for _ in 0..2 {
+            let dump = hd_wallet.dump(&HashSet::new()).unwrap();
+            assert_eq!(dump["root_xprivate_key"], TESTNET_ROOT_XPRIVATE_KEY, "{symbol}");
+            assert_eq!(dump["root_xpublic_key"], TESTNET_ROOT_XPUBLIC_KEY, "{symbol}");
+            hd_wallet.from_xprivate_key(TESTNET_ROOT_XPRIVATE_KEY, true, true).unwrap();
+        }
+    }
+}

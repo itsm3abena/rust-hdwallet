@@ -155,12 +155,10 @@ fn loads_valid_extended_keys_of_the_network_only() {
 #[test]
 fn rejects_depths_over_255() {
     let mnemonic = format!("{}about", "abandon ".repeat(11));
-    // Hardened Algorand keys exceed the scalar limit after 19 levels
     for (symbol, hd, level) in [
         ("BTC", "BIP32", "/0'"),
         ("ADA", "Cardano", "/0'"),
         ("SOL", "BIP32", "/0'"),
-        ("ALGO", "Algorand", "/0"),
     ] {
         let derive = |depth: usize| {
             let mut wallet = wallet(symbol, hd);
@@ -169,9 +167,7 @@ fn rejects_depths_over_255() {
             let derivation = CustomDerivation::new(Some(&path), None).unwrap();
             wallet.from_derivation("Custom", Box::new(derivation))
         };
-        if symbol != "ALGO" {
-            derive(255).unwrap();
-        }
+        derive(255).unwrap();
         assert!(derive(256).is_err(), "{symbol}");
     }
 }

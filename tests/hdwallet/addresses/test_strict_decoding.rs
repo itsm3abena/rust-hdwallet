@@ -2,7 +2,7 @@
 
 use rust_hdwallet::hdwallet::addresses::{
     AlgorandAddress, AptosAddress, DecodeKwargs, EncodeKwargs, FilecoinAddress, IAddress, InternetComputerAddress,
-    MoneroAddress, NanoAddress, ADDRESS_TYPE_INTEGRATED, ADDRESS_TYPE_STANDARD,
+    MoneroAddress, NanoAddress, SuiAddress, ADDRESS_TYPE_INTEGRATED, ADDRESS_TYPE_STANDARD,
 };
 use rust_hdwallet::hdwallet::eccs::{
     IPublicKey, KholawEd25519PublicKey, PublicKeyInput, Slip10Ed25519PublicKeyStd,
@@ -117,4 +117,17 @@ fn aptos_addresses_keep_their_leading_zeros() {
             assert_eq!(decoded, address[2..]);
         }
     }
+}
+
+#[test]
+fn sui_and_aptos_addresses_are_hexadecimal() {
+    let (non_hex, hex) = (format!("0x{}", "z".repeat(64)), format!("0x{}", "0".repeat(64)));
+    for address_type in [&SuiAddress as &dyn IAddress, &AptosAddress] {
+        assert!(is_valid(address_type, None, &hex));
+        for address in [&non_hex, "0x", "0xzz", &format!("{hex}0")] {
+            assert!(!is_valid(address_type, None, address), "{address}");
+        }
+    }
+    let short = AptosAddress.decode("0x1", &DecodeKwargs::default()).unwrap();
+    assert_eq!(short, format!("{}1", "0".repeat(63)));
 }

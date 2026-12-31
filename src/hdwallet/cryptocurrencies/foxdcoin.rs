@@ -68,6 +68,22 @@ impl Testnet {
     pub const WITNESS_VERSIONS: WitnessVersions = WitnessVersions(&[0x00, 0x00]);
     pub const MESSAGE_PREFIX: &'static [u8] = b"Foxdcoin Signed Message:\n";
     pub const WIF_PREFIX: u8 = 0xef;
+    pub const XPRIVATE_KEY_VERSIONS: XPrivateKeyVersions = &[
+        ("P2PKH", 0x04358394),
+        ("P2SH", 0x04358394),
+        ("P2WPKH", 0x045f18bc),
+        ("P2WPKH_IN_P2SH", 0x044a4e28),
+        ("P2WSH", 0x02575048),
+        ("P2WSH_IN_P2SH", 0x024285b5),
+    ];
+    pub const XPUBLIC_KEY_VERSIONS: XPublicKeyVersions = &[
+        ("P2PKH", 0x043587cf),
+        ("P2SH", 0x043587cf),
+        ("P2WPKH", 0x045f1cf6),
+        ("P2WPKH_IN_P2SH", 0x044a5262),
+        ("P2WSH", 0x02575483),
+        ("P2WSH_IN_P2SH", 0x024289ef),
+    ];
 }
 
 pub static TESTNET: NetworkDescriptor = NetworkDescriptor {
@@ -76,8 +92,8 @@ pub static TESTNET: NetworkDescriptor = NetworkDescriptor {
     script_address_prefix: Some(Testnet::SCRIPT_ADDRESS_PREFIX),
     hrp: Some(Testnet::HRP),
     witness_versions: Some(Testnet::WITNESS_VERSIONS),
-    xprivate_key_versions: Some(XPRIVATE_KEY_VERSIONS),
-    xpublic_key_versions: Some(XPUBLIC_KEY_VERSIONS),
+    xprivate_key_versions: Some(Testnet::XPRIVATE_KEY_VERSIONS),
+    xpublic_key_versions: Some(Testnet::XPUBLIC_KEY_VERSIONS),
     message_prefix: Some(Testnet::MESSAGE_PREFIX),
     wif_prefix: Some(Testnet::WIF_PREFIX),
     legacy_public_key_address_prefix: None,

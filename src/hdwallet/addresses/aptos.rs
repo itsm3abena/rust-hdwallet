@@ -79,7 +79,7 @@ impl IAddress for AptosAddress {
                 rest.len()
             )));
         }
-        if !rest.chars().all(|c| c.is_ascii_hexdigit()) {
+        if rest.is_empty() || !rest.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(AddressSchemeError::Msg(
                 "Aptos address body must be hexadecimal".into(),
             ));

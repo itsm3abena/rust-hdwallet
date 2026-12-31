@@ -1,6 +1,7 @@
 #[path = "../../conftest/mod.rs"]
 mod conftest;
 
+mod test_hds_algorand;
 mod test_hds_bip141;
 mod test_hds_bip32;
 mod test_hds_bip44;

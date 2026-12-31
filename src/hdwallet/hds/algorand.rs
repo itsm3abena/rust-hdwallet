@@ -84,9 +84,11 @@ fn uint256_to_le_32(x: &BigUint) -> [u8; 32] {
     out
 }
 
-fn fingerprint_4(pub_compressed: &[u8]) -> [u8; 4] {
+fn fingerprint_4(public_key: &[u8; COORD_BYTE_LEN]) -> [u8; 4] {
     let mut s = sha2::Sha256::new();
-    s.update(pub_compressed);
+    // Hashed in its 33 bytes form, as it is serialized in extended keys
+    s.update([0x00]);
+    s.update(public_key);
     let inner = ripemd160(&s.finalize());
     inner[0..4].try_into().expect("ripemd160 is 20 bytes")
 }
@@ -172,6 +174,31 @@ fn public_from_extended_secret(ext: &[u8; 64]) -> [u8; COORD_BYTE_LEN] {
     let mut kl = [0u8; 32];
     kl.copy_from_slice(&ext[..32]);
     point_scalar_mul_base(&kl)
+}
+
+/// Adds the derivation output `z` to a private key: kL + 8 * trunc(zL) and kR + zR.
+fn child_private_key(sk: &[u8; 64], z: &[u8; 64]) -> Result<[u8; 64]> {
+    let [kL, kR, zL, zR]: [[u8; 32]; 4] =
+        [&sk[..32], &sk[32..], &z[..32], &z[32..]].map(|half| half.try_into().unwrap());
+
+    let zL_int = le_bytes_to_uint256(&trunc_256_minus_g_bits(&zL, PEIKERT_G));
+    let child_kL_int = le_bytes_to_uint256(&kL) + BigUint::from(8u32) * zL_int;
+    if child_kL_int >= two_pow_255() {
+        return Err(Error::new(
+            "zL * 8 + kL exceeds Ed25519 scalar limit",
+            None,
+            None,
+            None,
+        ));
+    }
+
+    let mut child = [0u8; 64];
+    child[..32].copy_from_slice(&uint256_to_le_32(&child_kL_int));
+    // uint256_to_le_32 reduces modulo 2^256
+    child[32..].copy_from_slice(&uint256_to_le_32(
+        &(le_bytes_to_uint256(&kR) + le_bytes_to_uint256(&zR)),
+    ));
+    Ok(child)
 }
 
 /// An extended key: the root that was imported or the derived one.
@@ -424,15 +451,9 @@ impl AlgorandHd {
                     None,
                 )
             })?;
-            let mut kL = [0u8; 32];
-            let mut kR = [0u8; 32];
-            kL.copy_from_slice(&sk[..32]);
-            kR.copy_from_slice(&sk[32..]);
-
             let mut data = Vec::with_capacity(1 + 64 + 4);
             data.push(0x00);
-            data.extend_from_slice(&kL);
-            data.extend_from_slice(&kR);
+            data.extend_from_slice(&sk);
             data.extend_from_slice(&index_bytes);
             let z = hmac_sha512_key_msg(&cc, &data);
 
@@ -441,33 +462,7 @@ impl AlgorandHd {
             let mut child_cc = [0u8; 32];
             child_cc.copy_from_slice(&z2[32..64]);
 
-            let (zL, zR) = z.split_at(32);
-            let zL: [u8; 32] = zL.try_into().unwrap();
-            let zR: [u8; 32] = zR.try_into().unwrap();
-
-            let truncated_zL = trunc_256_minus_g_bits(&zL, PEIKERT_G);
-            let kL_int = le_bytes_to_uint256(&kL);
-            let zL_int = le_bytes_to_uint256(&truncated_zL);
-            let eight = BigUint::from(8u32);
-            let child_kL_int = kL_int + eight * zL_int;
-            if child_kL_int >= two_pow_255() {
-                return Err(Error::new(
-                    "zL * 8 + kL exceeds Ed25519 scalar limit",
-                    None,
-                    None,
-                    None,
-                ));
-            }
-            let child_kL = uint256_to_le_32(&child_kL_int);
-            let kR_int = le_bytes_to_uint256(&kR);
-            let zR_int = le_bytes_to_uint256(&zR);
-            let child_kR_int = (kR_int + zR_int) % two_pow_256();
-            let child_kR = uint256_to_le_32(&child_kR_int);
-
-            let mut child_64 = [0u8; 64];
-            child_64[..32].copy_from_slice(&child_kL);
-            child_64[32..].copy_from_slice(&child_kR);
-
+            let child_64 = child_private_key(&sk, &z)?;
             self.node.public_key = public_from_extended_secret(&child_64);
             self.node.private_64 = Some(child_64);
             self.node.chain_code = Some(child_cc);
@@ -484,25 +479,30 @@ impl AlgorandHd {
             let mut child_cc = [0u8; 32];
             child_cc.copy_from_slice(&z2[32..64]);
 
-            let zL: [u8; 32] = z[..32].try_into().unwrap();
-            let truncated_zL = trunc_256_minus_g_bits(&zL, PEIKERT_G);
-            let zL_int = le_bytes_to_uint256(&truncated_zL);
-            let scalar_big = BigUint::from(8u32) * zL_int;
-            let scalar_bytes = scalar_reduce_from_int(&scalar_big);
-            let g_mul = point_scalar_mul_base(&scalar_bytes);
-            self.node.public_key = point_add(
-                PointRef::Encoded(&a),
-                PointRef::Encoded(&g_mul),
-            )
-            .map_err(|e| {
-                Error::new(
-                    "Algorand non-hardened point add",
-                    Some(&e.to_string()),
-                    None,
-                    None,
+            if let Some(sk) = self.node.private_64 {
+                let child_64 = child_private_key(&sk, &z)?;
+                self.node.public_key = public_from_extended_secret(&child_64);
+                self.node.private_64 = Some(child_64);
+            } else {
+                let zL: [u8; 32] = z[..32].try_into().unwrap();
+                let truncated_zL = trunc_256_minus_g_bits(&zL, PEIKERT_G);
+                let zL_int = le_bytes_to_uint256(&truncated_zL);
+                let scalar_big = BigUint::from(8u32) * zL_int;
+                let scalar_bytes = scalar_reduce_from_int(&scalar_big);
+                let g_mul = point_scalar_mul_base(&scalar_bytes);
+                self.node.public_key = point_add(
+                    PointRef::Encoded(&a),
+                    PointRef::Encoded(&g_mul),
                 )
-            })?;
-            self.node.private_64 = None;
+                .map_err(|e| {
+                    Error::new(
+                        "Algorand non-hardened point add",
+                        Some(&e.to_string()),
+                        None,
+                        None,
+                    )
+                })?;
+            }
             self.node.chain_code = Some(child_cc);
         }
 
